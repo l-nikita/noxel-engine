@@ -158,7 +158,7 @@ namespace render
 
                 factoryD3D11->CreateDeviceAndContextsD3D11( engineCI, &m_device, &m_context );
                 const Win32NativeWindow window{
-                    m_window->GetPointer()
+                    m_window->GetHWNDPointer()
                 };
 
                 factoryD3D11->CreateSwapChainD3D11( m_device, m_context, scDesc, FullScreenModeDesc{}, window,
@@ -179,7 +179,7 @@ namespace render
 
 #if PLATFORM_WIN32
                 const Win32NativeWindow window{
-                    m_window->GetPointer()
+                    m_window->GetHWNDPointer()
                 };
 #elif PLATFORM_LINUX
                 const LinuxNativeWindow window{
