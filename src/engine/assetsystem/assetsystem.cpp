@@ -57,38 +57,66 @@ namespace assets
 
     std::optional<Id> AssetSystem::FindAsset( const fs::Path& path, Type type ) const
     {
-        const auto query = path.lexically_normal();
-        const auto absoluteQuery = query.is_absolute()
-                                       ? query
-                                       : ( g_FileSystem->RootPath() / query ).lexically_normal();
-        const auto queryName = query.filename().string();
-        const auto queryStem = query.stem().string();
+        if ( path.empty() )
+            return std::nullopt;
 
-        for ( const auto& asset: m_assets | std::views::values )
+        const auto query = g_FileSystem->Relative( path );
+
+        const auto findExact = [&]( const fs::Path& candidate ) -> std::optional<Id>
         {
-            if ( type == asset->Type && asset->Path == absoluteQuery )
-                return asset->Id;
-        }
+            for ( const auto& [ id, asset ]: m_assets )
+            {
+                if ( asset->Type == type && asset->Path == candidate )
+                    return id;
+            }
+
+            return std::nullopt;
+        };
+
+        if ( auto id = findExact( query ) )
+            return id;
+
+        if ( path.is_absolute() )
+            return std::nullopt;
+
+        if ( auto id = findExact( ( fs::Path( "assets" ) / query ).lexically_normal() ) )
+            return id;
 
         if ( query.has_parent_path() )
+            return std::nullopt;
+
+        std::optional<Id> result;
+
+        for ( const auto& [ id, asset ]: m_assets )
         {
-            const auto queryPath = query.generic_string();
-            for ( const auto& asset: m_assets | std::views::values )
-                if ( type == asset->Type && asset->Path.generic_string().ends_with( queryPath ) )
-                    return asset->Id;
-        } else
-        {
-            for ( const auto& asset: m_assets | std::views::values )
-                if ( type == asset->Type && ( asset->Name == queryName || asset->Name == queryStem ) )
-                    return asset->Id;
+            if ( asset->Type != type || asset->Path.empty() )
+                continue;
+
+            const auto filename = asset->Path.filename();
+
+            const bool matches = query.has_extension()
+                                     ? filename == query
+                                     : filename.stem() == query;
+
+            if ( !matches )
+                continue;
+
+            if ( result )
+            {
+                CMD_ERROR( "Ambiguous asset name: " + path.string(), cmd::ASSETSYSTEM );
+                return std::nullopt;
+            }
+
+            result = id;
         }
 
-        return std::nullopt;
+        return result;
     }
 
     const Asset* AssetSystem::GetAsset( const Id& assetId ) const
     {
-        return m_assets.at( assetId );
+        const auto it = m_assets.find( assetId );
+        return it != m_assets.end() ? it->second : nullptr;
     }
 
     Id AssetSystem::GetErrorAsset( Type type ) const
@@ -107,7 +135,19 @@ namespace assets
     //-----------------------------------------------------------------------------
     void AssetSystem::RegisterAsset( const fs::Path& path, Type type )
     {
+        if ( path.empty() || type == Type::INVALID )
+        {
+            CMD_ERROR( "Invalid asset registration", cmd::ASSETSYSTEM );
+            return;
+        }
+
         const auto relPath = g_FileSystem->Relative( path );
+
+        if ( relPath.empty() || relPath.is_absolute() || *relPath.begin() == fs::Path( ".." ) )
+        {
+            CMD_ERROR( "Asset is outside the project root: " + path.string(), cmd::ASSETSYSTEM );
+            return;
+        }
 
         if ( !g_FileSystem->Exists( relPath ) )
         {
@@ -132,8 +172,7 @@ namespace assets
             CMD_WARNING( "Meta file for asset " + relPath.string() + " is not found, creating a new one",
                          cmd::ASSETSYSTEM );
 
-            const Id id = boost::uuids::random_generator()();
-            assetId = id;
+            assetId = GenerateIdForAsset();
 
             nlohmann::json meta;
             meta[ "uuid" ] = boost::uuids::to_string( assetId );
@@ -141,7 +180,7 @@ namespace assets
             auto jsonStr = meta.dump();
             if ( !g_FileSystem->WriteText( metaPath, jsonStr ) )
             {
-                CMD_ERROR( "Failed to create meta file: " + metaPath, cmd::ASSETSYSTEM );
+                CMD_ERROR( "Failed to write meta file: " + metaPath, cmd::ASSETSYSTEM );
                 return;
             }
         } else
@@ -163,6 +202,17 @@ namespace assets
                 }
 
                 assetId = boost::uuids::uuid_from_string( meta[ "uuid" ].get<std::string>() );
+
+                if ( const auto it = m_assets.find( assetId ); it != m_assets.end() )
+                {
+                    CMD_ERROR(
+                        "Duplicate asset UUID: " +
+                        boost::uuids::to_string( assetId ) +
+                        "\nFirst: " + it->second->Path.string() +
+                        "\nSecond: " + relPath.string(),
+                        cmd::ASSETSYSTEM );
+                    return;
+                }
             } catch ( const nlohmann::json::exception& e )
             {
                 CMD_ERROR( "JSON parse error: " + std::string( e.what() ) + "; File: " + metaPath, cmd::ASSETSYSTEM );
@@ -233,6 +283,9 @@ namespace assets
 
     void AssetSystem::SetupErrorAssets()
     {
+        if ( m_assets.contains( ERROR_TEXTURE_ID ) )
+            return;
+
         m_assets.emplace( ERROR_TEXTURE_ID, new Asset{ERROR_TEXTURE_ID, "error", "", Type::TEXTURE} );
     }
 
@@ -271,5 +324,20 @@ namespace assets
                     return;
                 }
         }
+    }
+
+    //-----------------------------------------------------------------------------
+    Id AssetSystem::GenerateIdForAsset() const
+    {
+        Id assetId;
+
+        do
+        {
+            assetId = boost::uuids::random_generator()();
+        } while ( assetId.is_nil() ||
+                  assetId == ERROR_TEXTURE_ID ||
+                  m_assets.contains( assetId ) );
+
+        return assetId;
     }
 }

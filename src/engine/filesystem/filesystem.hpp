@@ -13,6 +13,8 @@ namespace fs
         SYSTEM_METADATA( FILESYSTEM, "FileSystem" );
 
     public:
+        explicit FileSystem( const Path& root );
+
         SysInit Initialize() override;
         void Shutdown() override;
 

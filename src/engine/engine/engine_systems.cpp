@@ -22,7 +22,11 @@ IGui* g_Gui = nullptr;
 //-----------------------------------------------------------------------------
 void Engine::InitializeSystems()
 {
-    g_FileSystem = m_fileSystem = new fs::FileSystem();
+    // TODO: Make projects system
+    auto rootPath = std::filesystem::current_path();
+    rootPath = rootPath / rootPath.parent_path();
+
+    g_FileSystem = m_fileSystem = new fs::FileSystem( rootPath );
     g_Assets = m_assetSystem = new assets::AssetSystem();
     g_Input = m_input = new input::Input();
     g_Physics = m_physics = new phys::JoltPhysics();

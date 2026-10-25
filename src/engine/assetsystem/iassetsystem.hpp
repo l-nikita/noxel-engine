@@ -30,6 +30,11 @@ namespace assets
         template<typename T>
         std::unique_ptr<T> LoadData( const Asset* asset )
         {
+            static_assert( std::is_base_of_v<IAssetData, T> );
+
+            if ( !asset )
+                return nullptr;
+
             return std::unique_ptr<T>(
                 static_cast<T*>(LoadDataImpl( asset ))
             );

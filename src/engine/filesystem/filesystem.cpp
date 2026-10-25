@@ -12,11 +12,16 @@ namespace fs
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
+    FileSystem::FileSystem( const Path& root )
+        : m_rootPath( stdfs::absolute( root ).lexically_normal() )
+    {
+    }
+
+    //-----------------------------------------------------------------------------
+    //
+    //-----------------------------------------------------------------------------
     SysInit FileSystem::Initialize()
     {
-        m_rootPath = stdfs::current_path();
-        m_rootPath = m_rootPath / m_rootPath.parent_path();
-
         SearchFiles();
 
         cmd::RegisterCommand( "fs_print_files", "Prints files", [this]
@@ -35,27 +40,29 @@ namespace fs
 
     bool FileSystem::Exists( const Path& path ) const
     {
-        return stdfs::exists( path.is_relative() ? ( m_rootPath / path ) : path );
+        return stdfs::exists( Absolute( path ) );
     }
 
     bool FileSystem::IsDirectory( const Path& path ) const
     {
-        return stdfs::is_directory( path );
+        return stdfs::is_directory( Absolute( path ) );
     }
 
     Path FileSystem::Relative( const Path& path, const Path& basePath ) const
     {
-        return stdfs::relative( path, basePath );
+        return Absolute( path ).lexically_relative( Absolute( basePath ) );
     }
 
     Path FileSystem::Relative( const Path& path ) const
     {
-        return stdfs::relative( path, m_rootPath );
+        return Absolute( path )
+                .lexically_relative( m_rootPath );
     }
 
     Path FileSystem::Absolute( const Path& path ) const
     {
-        return m_rootPath / path;
+        return ( path.is_absolute() ? path : m_rootPath / path )
+                .lexically_normal();
     }
 
     ByteBuffer FileSystem::Read( const Path& path ) const

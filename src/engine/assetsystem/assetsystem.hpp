@@ -36,6 +36,8 @@ namespace assets
         void SearchAssets();
         void DetectAndRegisterAsset( const fs::Path& file );
 
+        Id GenerateIdForAsset() const;
+
     private:
         Assets m_assets = {};
 

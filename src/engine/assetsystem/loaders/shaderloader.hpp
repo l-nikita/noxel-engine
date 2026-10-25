@@ -35,7 +35,7 @@ namespace assets::loaders
             {
                 nlohmann::json json = nlohmann::json::parse( jsonStr );
 
-                auto data = new ShaderData();
+                auto data = std::make_unique<ShaderData>();
                 data->Name = json.value( "name", "" );
                 data->SourceLanguage = json.value( "source_language", "" );
 
@@ -52,10 +52,7 @@ namespace assets::loaders
                     data->VertexShaderPath = ( shaderDir / data->VertexShaderPath ).lexically_normal();
 
                 if ( data->PixelShaderPath.empty() || data->VertexShaderPath.empty() )
-                {
-                    delete data;
                     return std::unexpected( "Shader paths are missing in: " + asset->Path.string() );
-                }
 
                 // "parameters": "textures"
                 for ( auto [ paramName, paramVal ]: json[ "parameters" ][ "textures" ].items() )
@@ -89,7 +86,7 @@ namespace assets::loaders
                     };
                 }
 
-                return data;
+                return data.release();
             } catch ( const nlohmann::json::exception& e )
             {
                 return std::unexpected(

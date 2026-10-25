@@ -26,8 +26,10 @@ namespace assets::loaders
 
         MaterialDataLoad Load( fs::IFileSystem* fileSystem, const Asset* asset ) override
         {
-            if ( !fileSystem ) return std::unexpected( "Filesystem is invalid" );
-            if ( !asset ) return std::unexpected( "Asset is invalid" );
+            if ( !fileSystem )
+                return std::unexpected( "Filesystem is invalid" );
+            if ( !asset )
+                return std::unexpected( "Asset is invalid" );
 
             auto jsonStr = fileSystem->ReadText( asset->Path );
             if ( jsonStr.empty() )
@@ -37,15 +39,12 @@ namespace assets::loaders
             {
                 nlohmann::json json = nlohmann::json::parse( jsonStr );
 
-                auto data = new MaterialData();
+                auto data = std::make_unique<MaterialData>();
                 data->AssetId = asset->Id;
 
                 auto shaderAss = g_Assets->FindAsset( json[ "shader" ].get<std::string>(), Type::SHADER );
                 if ( !shaderAss )
-                {
-                    delete data;
                     return std::unexpected( "Shader asset is invalid: " + asset->Path.string() );
-                }
 
                 data->Shader = shaderAss.value();
 
@@ -75,7 +74,7 @@ namespace assets::loaders
                     }
                 }
 
-                return data;
+                return data.release();
             } catch ( const nlohmann::json::exception& e )
             {
                 return std::unexpected(

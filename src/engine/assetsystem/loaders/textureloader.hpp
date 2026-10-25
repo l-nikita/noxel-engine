@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <stb_image.h>
 
 #include "assetsystem/asset.hpp"
@@ -35,25 +36,29 @@ namespace assets::loaders
             if ( buffer.empty() )
                 return std::unexpected( "Failed to read file buffer from path: " + asset->Path.string() );
 
-            int width, height, channels;
-            unsigned char* image = stbi_load_from_memory(
+            if ( buffer.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()) )
+            {
+                return std::unexpected(
+                    "Texture file is too large: " + asset->Path.string() );
+            }
+
+            auto data = std::make_unique<TextureData>();
+
+            int channels;
+            data->Image = stbi_load_from_memory(
                 buffer.data(),
                 static_cast<int>(buffer.size()),
-                &width,
-                &height,
+                &data->Width,
+                &data->Height,
                 &channels,
-                4 );
+                STBI_rgb_alpha );
 
-            if ( !image )
-                return std::unexpected( "Couldn't load texture: " + asset->Path.string() );
+            if ( !data->Image )
+                return std::unexpected( "Failed to decode texture: " + asset->Path.string() );
 
-            auto data = new TextureData();
-            data->Image = image;
-            data->Width = width;
-            data->Height = height;
-            data->Channels = channels;
+            data->Channels = STBI_rgb_alpha;
 
-            return data;
+            return data.release();
         }
 
         TextureData* LoadErrorTexture()
