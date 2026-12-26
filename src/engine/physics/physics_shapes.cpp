@@ -21,11 +21,11 @@ namespace phys
         const EMotionType motionType,
         ObjectLayer layer )
     {
-        const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quat, settings );
+        const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quatOffset, settings );
         const auto result = offsetShapeSettings.Create();
 
         auto& body_interface = GetPhysics()->GetSystem()->GetBodyInterface();
-        const BodyCreationSettings bodySettings( result.Get(), pos, quatOffset, motionType, layer );
+        const BodyCreationSettings bodySettings( result.Get(), pos, quat, motionType, layer );
 
         const auto bodyID = body_interface.CreateAndAddBody( bodySettings, activation );
         GetPhysics()->m_bodiesIDs.push_back( bodyID );
@@ -42,11 +42,11 @@ namespace phys
         const EMotionType motionType,
         ObjectLayer layer )
     {
-        const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quat, settings );
+        const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quatOffset, settings );
         const auto result = offsetShapeSettings.Create();
 
         auto& body_interface = GetPhysics()->GetSystem()->GetBodyInterface();
-        const BodyCreationSettings bodySettings( result.Get(), pos, quatOffset, motionType, layer );
+        const BodyCreationSettings bodySettings( result.Get(), pos, quat, motionType, layer );
 
         const auto bodyID = body_interface.CreateAndAddBody( bodySettings, activation );
         GetPhysics()->m_bodiesIDs.push_back( bodyID );

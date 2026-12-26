@@ -77,8 +77,15 @@ namespace cmd
                 LogMsg( cmd + " = " + var.ValueToString(), DEFAULT, CONSOLE );
             } else
             {
-                std::string valueStr = tokens[ 1 ];
+                const std::string& valueStr = tokens[ 1 ];
+                const auto& current = m_vars[ cmd ].Value;
+
                 auto value = ConvertStringToVarValue( valueStr );
+                if ( std::holds_alternative<std::string>( current ) )
+                    value = valueStr;
+                else if ( std::holds_alternative<float>( current ) && std::holds_alternative<int>( value ) )
+                    value = static_cast<float>(std::get<int>( value ));
+
                 SetVar( cmd, value );
             }
         }

@@ -32,7 +32,7 @@ namespace profiler
         return Profiler::m_all;
     }
 
-    void Start( const std::string& name, const std::string& category )
+    void Start( [[maybe_unused]] const std::string& name, [[maybe_unused]] const std::string& category )
     {
 #ifdef PROF_ENABLED
         if ( const auto it = Profiler::m_all.find(name); it == Profiler::m_all.end() )
@@ -46,7 +46,7 @@ namespace profiler
 #endif
     }
 
-    void End( const std::string& name )
+    void End( [[maybe_unused]] const std::string& name )
     {
 #ifdef PROF_ENABLED
         if ( const auto it = Profiler::m_all.find(name); it != Profiler::m_all.end() )

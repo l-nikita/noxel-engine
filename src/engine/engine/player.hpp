@@ -119,7 +119,7 @@ public:
             JPH::RayCastResult hit;
             const JPH::RRayCast ray(
                 utils::JPH_Vec3_GLM( eyePos ),
-                utils::JPH_Vec3_GLM( rayDir * targetDistance * ( targetDistance / 2 ) )
+                utils::JPH_Vec3_GLM( rayDir * targetDistance )
             );
 
             if ( Raycast( phys::GetPhysics()->GetSystem(), ray, hit ) )
@@ -329,7 +329,7 @@ public:
     {
         const JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
         m_character->ExtendedUpdate( dt,
-                                     CHARACTER_GRAVITY_SCALE * g_Physics->GetGravity().length() *
+                                     CHARACTER_GRAVITY_SCALE * glm::length( g_Physics->GetGravity() ) *
                                      -m_character->GetUp(),
                                      updateSettings,
                                      phys::GetPhysics()->GetSystem()->GetDefaultBroadPhaseLayerFilter(

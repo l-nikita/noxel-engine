@@ -7,7 +7,9 @@
 
 #include "common.hpp"
 
-#define PROF_ENABLED _DEBUG
+#ifdef _DEBUG
+#define PROF_ENABLED
+#endif
 
 namespace profiler
 {

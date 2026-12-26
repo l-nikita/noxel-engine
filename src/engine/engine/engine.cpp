@@ -67,6 +67,9 @@ void Engine::Shutdown()
 
     ShutdownSystems();
 
+    m_primaryWindow = nullptr;
+    m_windows.clear();
+
     SDL_Quit();
     CMD_INFO( "Engine stopped", cmd::ENGINE );
 }

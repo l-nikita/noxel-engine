@@ -6,6 +6,7 @@
 #include "renderer/factory.hpp"
 #include "renderer/meshbuilder.hpp"
 #include "renderer/shader_cbuffers.hpp"
+#include "renderer/vertex.hpp"
 
 namespace render::deferred::passes
 {
@@ -76,6 +77,15 @@ namespace render::deferred::passes
         gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_LESS_EQUAL;
         gp.RasterizerDesc.CullMode = CULL_MODE_FRONT;
         gp.RasterizerDesc.FillMode = FILL_MODE_SOLID;
+
+        static constexpr LayoutElement elements[ ] = {
+            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Position ), sizeof( Vertex )},
+        };
+
+        static_assert( std::is_standard_layout_v<Vertex> );
+
+        gp.InputLayout.LayoutElements = elements;
+        gp.InputLayout.NumElements = std::size( elements );
 
         //-----------------------------------------------------------------------------
         auto skyPass = g_Assets->FindAsset( "shaders/skypass.nshader", assets::Type::SHADER );

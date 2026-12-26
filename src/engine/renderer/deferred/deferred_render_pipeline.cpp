@@ -153,10 +153,8 @@ namespace render::deferred
     //-----------------------------------------------------------------------------
     void DeferredRenderPipeline::UpdateTest( const Camera* camera )
     {
-        static auto totalTime = 0.0f;
-        auto deltaTime = g_Engine->DeltaTime();
-
-        totalTime += deltaTime;
+        const auto totalTime = g_Engine->ElapsedTime();
+        const auto deltaTime = g_Engine->DeltaTime();
 
         if ( g_Player )
         {
@@ -234,6 +232,8 @@ namespace render::deferred
     {
         const auto metalId = g_Assets->FindAsset( "materials/metal1.nmt", assets::Type::MATERIAL );
         const auto dirtId = g_Assets->FindAsset( "materials/dirt1.nmt", assets::Type::MATERIAL );
+        if ( !metalId || !dirtId )
+            FATAL_ERROR( "Test materials not found", cmd::RENDERING );
 
         auto metalData = g_Assets->LoadData<assets::MaterialData>( *metalId );
         auto dirtData = g_Assets->LoadData<assets::MaterialData>( *dirtId );
@@ -271,6 +271,11 @@ namespace render::deferred
         floor->m_Transform.Position = glm::vec3( 0, -5, 0 );
         floor->m_Transform.Scale = glm::vec3( 20, 1, 20 );
         AddModel( std::move( floor ) );
+
+        auto platform = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        platform->m_Transform.Position = glm::vec3( 5, -3, 10 );
+        platform->m_Transform.Scale = glm::vec3( 3, 1, 3 );
+        AddModel( std::move( platform ) );
     }
 
     //-----------------------------------------------------------------------------

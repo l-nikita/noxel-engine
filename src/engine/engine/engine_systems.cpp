@@ -1,4 +1,5 @@
 #include <unordered_set>
+#include <SDL3/SDL.h>
 
 #include "assetsystem/assetsystem.hpp"
 #include "dbg/debug.hpp"
@@ -23,8 +24,12 @@ IGui* g_Gui = nullptr;
 void Engine::InitializeSystems()
 {
     // TODO: Make projects system
-    auto rootPath = std::filesystem::current_path();
-    rootPath = rootPath / rootPath.parent_path();
+    const char* basePath = SDL_GetBasePath();
+    if ( !basePath )
+        FATAL_ERROR( "SDL_GetBasePath Error: " + std::string(SDL_GetError()), cmd::ENGINE );
+
+    const auto exeDir = std::filesystem::path( reinterpret_cast<const char8_t*>(basePath) ).parent_path();
+    const auto rootPath = exeDir.parent_path();
 
     g_FileSystem = m_fileSystem = new fs::FileSystem( rootPath );
     g_Assets = m_assetSystem = new assets::AssetSystem();

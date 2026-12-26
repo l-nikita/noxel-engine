@@ -172,7 +172,7 @@ namespace assets
             CMD_WARNING( "Meta file for asset " + relPath.string() + " is not found, creating a new one",
                          cmd::ASSETSYSTEM );
 
-            assetId = GenerateIdForAsset();
+            assetId = GenerateIdForAsset( relPath );
 
             nlohmann::json meta;
             meta[ "uuid" ] = boost::uuids::to_string( assetId );
@@ -213,9 +213,9 @@ namespace assets
                         cmd::ASSETSYSTEM );
                     return;
                 }
-            } catch ( const nlohmann::json::exception& e )
+            } catch ( const std::exception& e ) // bad JSON or malformed uuid
             {
-                CMD_ERROR( "JSON parse error: " + std::string( e.what() ) + "; File: " + metaPath, cmd::ASSETSYSTEM );
+                CMD_ERROR( "Invalid meta file: " + std::string( e.what() ) + "; File: " + metaPath, cmd::ASSETSYSTEM );
                 return;
             }
         }
@@ -327,16 +327,17 @@ namespace assets
     }
 
     //-----------------------------------------------------------------------------
-    Id AssetSystem::GenerateIdForAsset() const
+    Id AssetSystem::GenerateIdForAsset( const fs::Path& relPath ) const
     {
-        Id assetId;
+        const boost::uuids::name_generator_sha1 generator( boost::uuids::ns::url() );
+        Id assetId = generator( relPath.generic_string() );
 
-        do
+        while ( assetId.is_nil() ||
+                assetId == ERROR_TEXTURE_ID ||
+                m_assets.contains( assetId ) )
         {
             assetId = boost::uuids::random_generator()();
-        } while ( assetId.is_nil() ||
-                  assetId == ERROR_TEXTURE_ID ||
-                  m_assets.contains( assetId ) );
+        }
 
         return assetId;
     }

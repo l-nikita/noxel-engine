@@ -187,7 +187,8 @@ namespace phys
     //-----------------------------------------------------------------------------
     void JoltPhysics::Update( const float dt )
     {
-        if ( !IsRunning() ) return;
+        if ( !IsRunning() )
+            return;
 
         PROF_START( "Physics::Update", "Physics" );
 
@@ -195,13 +196,12 @@ namespace phys
 
         auto& iBody = m_system->GetBodyInterface();
 
-        static auto totalTime = 0.0f;
-        totalTime += g_Engine->DeltaTime();
+        const auto totalTime = g_Engine->ElapsedTime();
 
         iBody.SetPosition( g_BodyId, Vec3(
-                               sin( totalTime ) * 5.0f,
+                               sin( totalTime ) * 1.0f,
                                -3.0f,
-                               cos( totalTime ) * 5.0f
+                               cos( totalTime ) * 1.0f
                            ), EActivation::Activate );
 
         const auto rot = glm::angleAxis( totalTime * 3.0f, glm::normalize( glm::vec3( 0.0f, 1.0f, 0.0f ) ) );
@@ -216,7 +216,8 @@ namespace phys
 
     void JoltPhysics::Render()
     {
-        if ( !IsRunning() ) return;
+        if ( !IsRunning() )
+            return;
 
         PROF_START( "Physics::Render", "Physics" );
 

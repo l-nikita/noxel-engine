@@ -50,7 +50,7 @@ namespace render
         void DrawPart( IDeviceContext* context, std::size_t index ) const;
 
     public:
-        flags m_Flags;
+        flags m_Flags = flags::NONE;
 
     private:
         std::vector<ModelPart> m_parts;

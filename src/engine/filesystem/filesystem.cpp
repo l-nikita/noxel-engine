@@ -144,8 +144,12 @@ namespace fs
     {
         m_files.clear();
 
+        const auto assetsPath = m_rootPath / "assets";
+        if ( !stdfs::is_directory( assetsPath ) )
+            FATAL_ERROR( "Assets folder not found: " + assetsPath.string(), cmd::FILESYSTEM );
+
         constexpr auto options = stdfs::directory_options::skip_permission_denied;
-        for ( const auto& entry: stdfs::recursive_directory_iterator( RootPath(), options ) )
+        for ( const auto& entry: stdfs::recursive_directory_iterator( assetsPath, options ) )
         {
             if ( !entry.is_regular_file() )
                 continue;

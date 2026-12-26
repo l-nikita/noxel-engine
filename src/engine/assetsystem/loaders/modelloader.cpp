@@ -26,8 +26,10 @@ namespace assets::loaders
         try
         {
             nlohmann::json json = nlohmann::json::parse( jsonStr );
-            auto data = new ModelData();
-            data->MeshPath = json.value( "meshpath", "" );
+            auto data = std::make_unique<ModelData>();
+            data->MeshPath = json.value( "mesh_path", "" );
+            if ( data->MeshPath.empty() )
+                return std::unexpected( "Model has no mesh_path: " + asset->Path.string() );
 
             auto meshPath = asset->Path.parent_path() / data->MeshPath;
             if ( !g_FileSystem->Exists( meshPath ) )
@@ -45,17 +47,20 @@ namespace assets::loaders
 
             auto buffer = fileSystem->Read( meshPath );
             if ( buffer.empty() )
-            {
-                delete data;
-                return std::unexpected( "Failed to read file buffer from path: " + asset->Path.string() );
-            }
+                return std::unexpected( "Failed to read file buffer from path: " + meshPath.string() );
 
-            bool loaded = loader.LoadBinaryFromMemory( &model, &err, &warn, buffer.data(), buffer.size() );
+            const auto baseDir = fileSystem->Absolute( meshPath ).parent_path().string();
+            const auto size = static_cast<unsigned int>(buffer.size());
+            const bool isBinary = std::string_view( reinterpret_cast<const char*>(buffer.data()), size )
+                    .starts_with( "glTF" );
+
+            const bool loaded = isBinary
+                                    ? loader.LoadBinaryFromMemory( &model, &err, &warn, buffer.data(), size, baseDir )
+                                    : loader.LoadASCIIFromString( &model, &err, &warn,
+                                                                  reinterpret_cast<const char*>(buffer.data()),
+                                                                  size, baseDir );
             if ( !loaded )
-            {
-                delete data;
-                return std::unexpected( "Failed to parse glTF file: " + asset->Path.string() );
-            }
+                return std::unexpected( "Failed to parse glTF file: " + meshPath.string() + "\n" + err );
 
             if ( !warn.empty() )
                 CMD_WARNING( "glTF Warning: " + asset->Path.string() + " - " + warn, cmd::ASSETSYSTEM );
@@ -63,10 +68,13 @@ namespace assets::loaders
             if ( !err.empty() )
                 CMD_ERROR( "glTF Error: " + asset->Path.string() + " - " + err, cmd::ASSETSYSTEM );
 
-            auto mesh = model.meshes.front();
+            if ( model.meshes.empty() )
+                return std::unexpected( "glTF file has no meshes: " + meshPath.string() );
+
+            const auto& mesh = model.meshes.front();
             CMD_DMSG( std::to_string( mesh.primitives.size() ) );
 
-            return data;
+            return data.release();
         } catch ( const nlohmann::json::exception& e )
         {
             return std::unexpected(
