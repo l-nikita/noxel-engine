@@ -24,10 +24,10 @@ void Engine::OnEvent( const SDL_Event& event )
     auto winId = event.window.windowID;
     Window* window = nullptr;
 
-    for ( auto win: m_windows )
+    for ( const auto& win: m_windows )
     {
         if ( win->GetId() == winId )
-            window = win;
+            window = win.get();
     }
 
     switch ( event.type )

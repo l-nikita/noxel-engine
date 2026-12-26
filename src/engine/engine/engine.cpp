@@ -67,9 +67,6 @@ void Engine::Shutdown()
 
     ShutdownSystems();
 
-    if ( m_window )
-        delete m_window, m_window = nullptr;
-
     SDL_Quit();
     CMD_INFO( "Engine stopped", cmd::ENGINE );
 }
@@ -84,7 +81,7 @@ bool Engine::IsRunning()
 //-----------------------------------------------------------------------------
 Window* Engine::GetPrimaryWindow()
 {
-    return m_window;
+    return m_primaryWindow;
 }
 
 std::chrono::duration<float> Engine::DeltaDuration() const
@@ -128,6 +125,6 @@ GraphicsAPI Engine::GetGraphicsAPI()
 //-----------------------------------------------------------------------------
 void Engine::SetupWindow()
 {
-    m_window = new Window( ENGINE_NAME, 1280, 720 );
-    m_windows.push_back( m_window );
+    m_windows.push_back( std::make_unique<Window>( ENGINE_NAME, 1280, 720 ) );
+    m_primaryWindow = m_windows.back().get();
 }

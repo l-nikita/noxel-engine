@@ -2,8 +2,20 @@
     "name": "noxel-engine",
     "version": "1.0.0",
     "dependencies": [
+        {
+            "name": "sdl3",
+            "features": [
+                {
+                    "name": "x11",
+                    "platform": "linux"
+                },
+                {
+                    "name": "wayland",
+                    "platform": "linux"
+                }
+            ]
+        },
         "boost-uuid",
-        "sdl3",
         "glm",
         "nlohmann-json",
         "stb",

@@ -30,6 +30,11 @@ using render::IRenderPipeline;
 class ENGINE_API Engine final : public IEngine
 {
 public:
+    Engine() = default;
+
+    Engine( const Engine& ) = delete;
+    Engine& operator=( const Engine& ) = delete;
+
     void Initialize() override;
 
     void Run() override;
@@ -84,8 +89,8 @@ private:
     std::vector<ISystem*> m_systems = {};
 
 private:
-    Window* m_window = nullptr;
-    std::vector<Window*> m_windows = {};
+    Window* m_primaryWindow = nullptr;
+    std::vector<std::unique_ptr<Window>> m_windows = {};
 
     bool m_isRunning = false;
     float m_accumulator = 0.0f;
