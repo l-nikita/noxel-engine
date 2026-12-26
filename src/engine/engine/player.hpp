@@ -226,6 +226,9 @@ public:
 
         if ( jumpRequested )
         {
+            if ( !grounded )
+                velocity -= std::min( glm::dot( velocity, up ), 0.0f ) * up;
+
             velocity += CHARACTER_JUMP_SPEED * up;
             m_jumpBufferRemaining = 0.0f;
             m_coyoteTimeRemaining = 0.0f;

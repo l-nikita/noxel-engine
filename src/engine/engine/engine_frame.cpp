@@ -101,7 +101,10 @@ void Engine::FixedUpdate()
 void Engine::Render()
 {
     if ( g_Render && g_Render->GetWindow()->IsMinimized() )
+    {
+        SDL_Delay( 10 );
         return;
+    }
 
     if ( g_RenderPipeline )
         g_RenderPipeline->Render();
