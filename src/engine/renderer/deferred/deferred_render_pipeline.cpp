@@ -4,6 +4,7 @@
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "assetsystem/materialdata.hpp"
+#include "assetsystem/modeldata.hpp"
 #include "dbg/debug.hpp"
 #include "engine/iengine.hpp"
 #include "engine/player.hpp"
@@ -223,7 +224,8 @@ namespace render::deferred
         if ( !skyboxMat )
             FATAL_ERROR( "Skybox material not found", cmd::RENDERING );
 
-        m_skyboxTex = m_render->GetDefaultTextures().BlackCube; //factory->CreateTextureCube( skyboxMat.value() );
+        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube; //factory->CreateTextureCube( skyboxMat.value() );
+        m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
         m_skyboxTexView = m_skyboxTex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE );
     }
 
@@ -232,15 +234,21 @@ namespace render::deferred
     {
         const auto metalId = g_Assets->FindAsset( "materials/metal1.nmt", assets::Type::MATERIAL );
         const auto dirtId = g_Assets->FindAsset( "materials/dirt1.nmt", assets::Type::MATERIAL );
-        if ( !metalId || !dirtId )
-            FATAL_ERROR( "Test materials not found", cmd::RENDERING );
+        const auto monkeyId = g_Assets->FindAsset( "models/monkey.nmdl", assets::Type::MODEL );
+        if ( !metalId || !dirtId || !monkeyId )
+            FATAL_ERROR( "Test assets not found", cmd::RENDERING );
 
         auto metalData = g_Assets->LoadData<assets::MaterialData>( *metalId );
         auto dirtData = g_Assets->LoadData<assets::MaterialData>( *dirtId );
+        auto monkeyData = g_Assets->LoadData<assets::ModelData>( *monkeyId );
 
         auto builder = m_render->GetBuilder();
 
         m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), builder->CreateCube() );
+
+        //m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), monkeyData->CreateCube() );
+
+
         m_testMaterial = std::make_unique<Material>( *metalData );
         m_testMaterial2 = std::make_unique<Material>( *dirtData );
 

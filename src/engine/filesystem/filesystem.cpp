@@ -65,42 +65,41 @@ namespace fs
                 .lexically_normal();
     }
 
-    ByteBuffer FileSystem::Read( const Path& path ) const
+    std::expected<ByteBuffer, std::string> FileSystem::Read( const Path& path ) const
     {
         const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
 
         std::ifstream file( fPath, std::ios::binary | std::ios::ate );
 
         if ( !file )
-            FATAL_ERROR( "Failed to open file: " + fPath.string(), cmd::FILESYSTEM );
+            return std::unexpected( std::format( "Failed to open file: {}", fPath.string() ) );
 
         const auto end = file.tellg();
         if ( end < 0 )
-            FATAL_ERROR( "Failed to read file size: " + fPath.string(), cmd::FILESYSTEM );
+            return std::unexpected( std::format( "Failed to read file size: {}", fPath.string() ) );
 
         ByteBuffer result( end );
 
         file.seekg( 0, std::ios::beg );
 
-        if ( !result.empty() &&
-             !file.read(
+        if ( !result.empty() && !file.read(
                  reinterpret_cast<char*>(result.data()),
                  static_cast<std::streamsize>(result.size()) ) )
         {
-            FATAL_ERROR( "Failed to read file: " + fPath.string(), cmd::FILESYSTEM );
+            return std::unexpected( std::format( "Failed to read file: {}", fPath.string() ) );
         }
 
         return result;
     }
 
-    std::string FileSystem::ReadText( const Path& path ) const
+    std::expected<std::string, std::string> FileSystem::ReadText( const Path& path ) const
     {
         const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
 
         std::ifstream file( fPath );
 
         if ( !file )
-            FATAL_ERROR( "Failed to open file: " + fPath.string(), cmd::FILESYSTEM );
+            return std::unexpected( std::format( "Failed to open file: {}", fPath.string() ) );
 
         std::stringstream buffer;
         buffer << file.rdbuf();

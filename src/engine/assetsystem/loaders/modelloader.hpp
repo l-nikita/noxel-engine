@@ -9,7 +9,7 @@ namespace assets::loaders
 {
     //-----------------------------------------------------------------------------
 
-    using ModelDataLoad = std::expected<ModelData*, std::string>;
+    using ModelDataLoad = std::expected<ModelData*, AssetError>;
 
     //-----------------------------------------------------------------------------
     //
@@ -19,6 +19,6 @@ namespace assets::loaders
     public:
         ~ModelLoader() override = default;
 
-        ModelDataLoad Load( fs::IFileSystem* fileSystem, const Asset* asset ) override;
+        ModelDataLoad LoadImpl( fs::IFileSystem* fileSystem, const Asset* asset ) override;
     };
 }

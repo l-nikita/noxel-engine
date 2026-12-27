@@ -24,6 +24,8 @@ namespace assets
     //-----------------------------------------------------------------------------
     SysInit AssetSystem::Initialize()
     {
+        m_fileSystem = g_FileSystem;
+
         SearchAssets();
         SetupErrorAssets();
 
@@ -60,7 +62,7 @@ namespace assets
         if ( path.empty() )
             return std::nullopt;
 
-        const auto query = g_FileSystem->Relative( path );
+        const auto query = m_fileSystem->Relative( path );
 
         const auto findExact = [&]( const fs::Path& candidate ) -> std::optional<Id>
         {
@@ -141,7 +143,7 @@ namespace assets
             return;
         }
 
-        const auto relPath = g_FileSystem->Relative( path );
+        const auto relPath = m_fileSystem->Relative( path );
 
         if ( relPath.empty() || relPath.is_absolute() || *relPath.begin() == fs::Path( ".." ) )
         {
@@ -149,7 +151,7 @@ namespace assets
             return;
         }
 
-        if ( !g_FileSystem->Exists( relPath ) )
+        if ( !m_fileSystem->Exists( relPath ) )
         {
             CMD_ERROR( "File not found: " + relPath.string(), cmd::ASSETSYSTEM );
             return;
@@ -167,7 +169,7 @@ namespace assets
         Id assetId;
         auto metaPath = relPath.string() + META_EXTENSION;
 
-        if ( !g_FileSystem->Exists( metaPath ) )
+        if ( !m_fileSystem->Exists( metaPath ) )
         {
             CMD_WARNING( "Meta file for asset " + relPath.string() + " is not found, creating a new one",
                          cmd::ASSETSYSTEM );
@@ -178,7 +180,7 @@ namespace assets
             meta[ "uuid" ] = boost::uuids::to_string( assetId );
 
             auto jsonStr = meta.dump();
-            if ( !g_FileSystem->WriteText( metaPath, jsonStr ) )
+            if ( !m_fileSystem->WriteText( metaPath, jsonStr ) )
             {
                 CMD_ERROR( "Failed to write meta file: " + metaPath, cmd::ASSETSYSTEM );
                 return;
@@ -187,10 +189,18 @@ namespace assets
         {
             try
             {
-                auto jsonStr = g_FileSystem->ReadText( metaPath );
+                auto readResult = m_fileSystem->ReadText( metaPath );
+                if ( !readResult )
+                {
+                    CMD_ERROR( std::format( "Failed to read asset meta: {}\nError: {}", metaPath, readResult.error() ),
+                               cmd::ASSETSYSTEM );
+                    return;
+                }
+
+                auto jsonStr = readResult.value();
                 if ( !jsonStr.data() || jsonStr.empty() )
                 {
-                    CMD_ERROR( "Asset meta is invalid: " + metaPath, cmd::ASSETSYSTEM );
+                    CMD_ERROR( std::format( "Asset meta is invalid: {}", metaPath ), cmd::ASSETSYSTEM );
                     return;
                 }
 
@@ -253,28 +263,34 @@ namespace assets
             return nullptr;
         }
 
-        const auto load = [&]() -> std::expected<IAssetData*, std::string>
+        const auto load = [&]() -> std::expected<IAssetData*, AssetError>
         {
             switch ( asset->Type )
             {
                 case Type::MATERIAL:
-                    return m_materialLoader.Load( g_FileSystem, asset );
+                    return m_materialLoader.Load( m_fileSystem, asset );
 
                 case Type::SHADER:
-                    return m_shaderLoader.Load( g_FileSystem, asset );
+                    return m_shaderLoader.Load( m_fileSystem, asset );
 
                 case Type::TEXTURE:
-                    return m_textureLoader.Load( g_FileSystem, asset );
+                    return m_textureLoader.Load( m_fileSystem, asset );
+
+                case Type::MODEL:
+                    return m_modelLoader.Load( m_fileSystem, asset );
 
                 default:
-                    return std::unexpected( "Unsupported asset type" );
+                    return std::unexpected(
+                        AssetError{AssetErrorCode::INVALID_ASSET, "Unsupported asset type", {}}
+                    );
             }
         };
 
         auto result = load();
         if ( !result )
         {
-            FATAL_ERROR( "Failed to load asset [" + asset->Name + "]:\n" + result.error(), cmd::ASSETSYSTEM );
+            const auto& error = result.error();
+            FATAL_ERROR( "Failed to load asset [" + asset->Name + "]:\n" + error.Message, cmd::ASSETSYSTEM );
             return nullptr;
         }
 
@@ -291,7 +307,7 @@ namespace assets
 
     void AssetSystem::SearchAssets()
     {
-        const auto files = g_FileSystem->GetAllFiles();
+        const auto files = m_fileSystem->GetAllFiles();
         for ( const auto& file: files )
             DetectAndRegisterAsset( file );
     }

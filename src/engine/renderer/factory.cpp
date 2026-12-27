@@ -42,14 +42,6 @@ namespace render
         auto vsPath = g_FileSystem->Absolute( data->VertexShaderPath );
         auto psPath = g_FileSystem->Absolute( data->PixelShaderPath );
 
-        auto vsSrc = g_FileSystem->ReadText( vsPath );
-        if ( vsSrc.empty() )
-            FATAL_ERROR( std::format("Vertex shader '{}' source not found", vsPath.string()), cmd::RENDERING );
-
-        auto psSrc = g_FileSystem->ReadText( psPath );
-        if ( psSrc.empty() )
-            FATAL_ERROR( std::format("Pixel shader '{}' source not found", psPath.string()), cmd::RENDERING );
-
         ShaderCreateInfo info;
         info.Desc.UseCombinedTextureSamplers = false;
         info.pShaderSourceStreamFactory = m_shaderSourceFactory;
@@ -71,7 +63,7 @@ namespace render
         info.Desc.ShaderType = SHADER_TYPE_VERTEX;
         info.EntryPoint = "main";
         info.Desc.Name = vsName.c_str();
-        info.Source = vsSrc.c_str();
+        info.Source = data->VertexShaderSrc.c_str();
         device->CreateShader( info, &shader.VertexShader, &blob );
 
         const auto compilerOutput = []( IDataBlob* output )
@@ -92,7 +84,7 @@ namespace render
         info.Desc.ShaderType = SHADER_TYPE_PIXEL;
         info.EntryPoint = "main";
         info.Desc.Name = psName.c_str();
-        info.Source = psSrc.c_str();
+        info.Source = data->PixelShaderSrc.c_str();
         device->CreateShader( info, &shader.PixelShader, &blob );
 
         if ( !shader.PixelShader || shader.PixelShader->GetStatus() == SHADER_STATUS_FAILED )
@@ -212,22 +204,43 @@ namespace render
     {
         std::array<std::unique_ptr<assets::TextureData>, 6> data;
 
+        // check if we have invalid face
+        bool error = false;
+        for ( std::size_t i = 0; i < 6; i++ )
+            if ( cubeData.Faces[ i ] == assets::ERROR_TEXTURE_ID )
+            {
+                error = true;
+                break;
+            }
+
+        // load textures
         for ( std::size_t i = 0; i < 6; i++ )
         {
-            auto asset = g_Assets->GetAsset( cubeData.Faces[ i ] );
-            data[ i ] = g_Assets->LoadData<assets::TextureData>( asset );
+            auto assId = cubeData.Faces[ i ];
+            if ( error )
+                assId = assets::ERROR_TEXTURE_ID;
 
-            assert( data[i] );
+            data[ i ] = g_Assets->LoadData<assets::TextureData>( assId );
+            assert( data[ i ] );
         }
 
         const auto width = data[ 0 ]->Width;
         const auto height = data[ 0 ]->Height;
 
-        for ( std::size_t i = 1; i < 6; i++ )
+        if ( !error )
         {
-            assert( data[i]->Width == width );
-            assert( data[i]->Height == height );
+            for ( std::size_t i = 0; i < 6; i++ )
+            {
+                if ( data[ i ]->Width != width || data[ i ]->Height != height )
+                {
+                    data[ i ] = g_Assets->LoadData<assets::TextureData>( assets::ERROR_TEXTURE_ID );
+                    error = true;
+
+                    assert( data[ i ] );
+                }
+            }
         }
+
 
         TextureDesc desc;
         desc.Name = "TextureCube";

@@ -17,7 +17,10 @@ namespace assets
         std::string SourceLanguage;
 
         fs::Path PixelShaderPath;
+        std::string PixelShaderSrc;
+
         fs::Path VertexShaderPath;
+        std::string VertexShaderSrc;
 
         struct TextureParam
         {

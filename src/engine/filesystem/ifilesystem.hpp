@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <vector>
+
 #include "common.hpp"
 
 namespace fs
@@ -26,8 +27,8 @@ namespace fs
 
         virtual Path Absolute( const Path& path ) const = 0;
 
-        virtual ByteBuffer Read( const Path& path ) const = 0;
-        virtual std::string ReadText( const Path& path ) const = 0;
+        virtual std::expected<ByteBuffer, std::string> Read( const Path& path ) const = 0;
+        virtual std::expected<std::string, std::string> ReadText( const Path& path ) const = 0;
 
         virtual bool Write( const Path& path, const ByteBuffer& data ) const = 0;
         virtual bool WriteText( const Path& path, std::string_view text ) const = 0;

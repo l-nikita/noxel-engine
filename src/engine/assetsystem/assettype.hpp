@@ -11,7 +11,7 @@ namespace assets
         MATERIAL,
         TEXTURE,
         SHADER,
-        MESH,
+        MESH, // model source
         MODEL,
         FONT,
         SOUND,

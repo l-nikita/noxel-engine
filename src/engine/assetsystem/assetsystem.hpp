@@ -1,7 +1,9 @@
 #pragma once
 
+#include "engine.hpp"
 #include "iassetsystem.hpp"
 #include "loaders/materialloader.hpp"
+#include "loaders/modelloader.hpp"
 #include "loaders/shaderloader.hpp"
 #include "loaders/textureloader.hpp"
 
@@ -39,10 +41,14 @@ namespace assets
         Id GenerateIdForAsset( const fs::Path& relPath ) const;
 
     private:
+        IFileSystem* m_fileSystem = nullptr;
+
+    private:
         Assets m_assets = {};
 
         loaders::MaterialLoader m_materialLoader;
         loaders::ShaderLoader m_shaderLoader;
         loaders::TextureLoader m_textureLoader;
+        loaders::ModelLoader m_modelLoader;
     };
 }

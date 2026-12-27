@@ -23,7 +23,7 @@ namespace render::deferred
     class DeferredRenderPipeline final : public IRenderPipeline
     {
     public:
-        SYSTEM_METADATA( RENDER_PIPELINE, "DeferredRenderPipeline", SysId::RENDER );
+        SYSTEM_METADATA( RENDER_PIPELINE, "DeferredRenderPipeline", SysId::RENDER, SysId::ASSET_SYSTEM );
 
     public:
         explicit DeferredRenderPipeline( RenderSystem* render );

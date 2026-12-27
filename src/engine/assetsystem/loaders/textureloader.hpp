@@ -11,7 +11,7 @@ namespace assets::loaders
 {
     //-----------------------------------------------------------------------------
 
-    using TexDataLoad = std::expected<TextureData*, std::string>;
+    using TexDataLoad = std::expected<TextureData*, AssetError>;
 
     //-----------------------------------------------------------------------------
     //
@@ -21,29 +21,35 @@ namespace assets::loaders
     public:
         ~TextureLoader() override = default;
 
-        TexDataLoad Load( fs::IFileSystem* fileSystem, const Asset* asset ) override
+        TexDataLoad LoadImpl( fs::IFileSystem* fileSystem, const Asset* asset ) override
         {
-            if ( !asset )
-                return std::unexpected( "Asset is invalid" );
-
             if ( asset->Id == ERROR_TEXTURE_ID )
-                return LoadErrorTexture();
+                return CreateErrorTexture();
 
-            if ( !fileSystem )
-                return std::unexpected( "Filesystem is invalid" );
+            //-----------------------------------------------------------------------------
+            // Read data
+            auto readResult = fileSystem->Read( asset->Path );
+            if ( !readResult )
+            {
+                return std::unexpected(
+                    AssetError{AssetErrorCode::READ_FAILED, readResult.error(), asset->Path}
+                );
+            }
 
-            auto buffer = fileSystem->Read( asset->Path );
-            if ( buffer.empty() )
-                return std::unexpected( "Failed to read file buffer from path: " + asset->Path.string() );
+            auto buffer = readResult.value();
 
             if ( buffer.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()) )
             {
                 return std::unexpected(
-                    "Texture file is too large: " + asset->Path.string() );
+                    AssetError{AssetErrorCode::INVALID_DATA, "Texture file is too large", asset->Path}
+                );
             }
 
+            //-----------------------------------------------------------------------------
+            // Load data
             auto data = std::make_unique<TextureData>();
 
+            // 1. Load texture
             int channels;
             data->Image = stbi_load_from_memory(
                 buffer.data(),
@@ -54,21 +60,25 @@ namespace assets::loaders
                 STBI_rgb_alpha );
 
             if ( !data->Image )
-                return std::unexpected( "Failed to decode texture: " + asset->Path.string() );
+            {
+                return std::unexpected(
+                    AssetError{AssetErrorCode::INVALID_DATA, "Failed to decode texture", asset->Path}
+                );
+            }
 
             data->Channels = STBI_rgb_alpha;
 
             return data.release();
         }
 
-        TextureData* LoadErrorTexture()
+        static TextureData* CreateErrorTexture()
         {
             constexpr int width = 16;
             constexpr int height = 16;
             constexpr int channels = 4;
             constexpr int checkerSize = 4;
 
-            auto data = new TextureData();
+            auto data = std::make_unique<TextureData>();
             data->Width = width;
             data->Height = height;
             data->Channels = channels;
@@ -77,10 +87,7 @@ namespace assets::loaders
             );
 
             if ( !data->Image )
-            {
-                delete data;
                 return nullptr;
-            }
 
             for ( int y = 0; y < height; ++y )
             {
@@ -98,7 +105,7 @@ namespace assets::loaders
                 }
             }
 
-            return data;
+            return data.release();
         }
     };
 }

@@ -9,6 +9,6 @@ namespace assets
     //-----------------------------------------------------------------------------
     struct ModelData : IAssetData
     {
-        fs::Path MeshPath;
+        fs::Path SourcePath;
     };
 }

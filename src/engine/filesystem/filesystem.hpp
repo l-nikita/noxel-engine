@@ -26,8 +26,8 @@ namespace fs
 
         Path Absolute( const Path& path ) const override;
 
-        ByteBuffer Read( const Path& path ) const override;
-        std::string ReadText( const Path& path ) const override;
+        std::expected<ByteBuffer, std::string> Read( const Path& path ) const override;
+        std::expected<std::string, std::string> ReadText( const Path& path ) const override;
 
         bool Write( const Path& path, const ByteBuffer& data ) const override;
         bool WriteText( const Path& path, std::string_view text ) const override;
