@@ -113,7 +113,8 @@ namespace cmd
 
     void CMD::SetVar( const std::string& name, const VarValue& value )
     {
-        if ( !IsVarExist( name ) ) return;
+        if ( !IsVarExist( name ) )
+            return;
 
         auto& var = m_vars[ name ];
 
@@ -224,7 +225,7 @@ namespace cmd
                       TimePoint time )
     {
         auto timeT = std::chrono::system_clock::to_time_t( time );
-        m_logs.emplace_back( Log{msg, timeT, type, category} );
+        m_logs.emplace_back( msg, timeT, type, category );
 
         auto localTime = std::chrono::current_zone()->to_local( time );
 

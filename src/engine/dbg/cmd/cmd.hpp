@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <deque>
 #include <functional>
 #include <optional>
 #include <string>
@@ -15,7 +16,7 @@ namespace cmd
 {
     using Commands = std::unordered_map<std::string, Command>;
     using Vars = std::unordered_map<std::string, Var>;
-    using Logs = std::vector<Log>;
+    using Logs = std::deque<Log>;
     using TimePoint = std::chrono::system_clock::time_point;
 
     class CMD : public Singleton<CMD>

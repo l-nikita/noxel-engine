@@ -224,7 +224,7 @@ namespace render::deferred
         if ( !skyboxMat )
             FATAL_ERROR( "Skybox material not found", cmd::RENDERING );
 
-        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube; //factory->CreateTextureCube( skyboxMat.value() );
+        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
         m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
         m_skyboxTexView = m_skyboxTex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE );
     }
@@ -319,7 +319,6 @@ namespace render::deferred
                 .SetRadius( 20.0f )
                 .SetOuterCutoff( 90.0f );
 
-        /*
         const glm::vec3 sunDirection = glm::normalize( glm::vec3( -0.35f, -1.0f, 0.25f ) );
 
         m_sunLight = lights->CreateLight( lighting::LIGHT_DIRECTIONAL, true ).Light.get();
@@ -327,7 +326,6 @@ namespace render::deferred
                 .SetRotation( glm::rotation( glm::vec3( 0.0f, 0.0f, 1.0f ), sunDirection ) )
                 .SetPosition( glm::vec3( 0.0f, -3.0f, 0.0f ) - sunDirection * 35.0f )
                 .SetRadius( 60.0f );
-                */
 
         m_flashlight = lights->CreateLight( lighting::LIGHT_SPOT, true ).Light.get();
         m_flashlight->SetColor( glm::vec3( 1.0f, 1.0f, 1.0f ) )

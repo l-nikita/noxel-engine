@@ -1,5 +1,5 @@
 //----------------------------------------
-#define MAX_LIGHTS 6
+#define MAX_LIGHTS 64
 #define MAX_SHADOWS_MAPS 4
 
 #define LIGHT_POINT 0
@@ -30,6 +30,8 @@ struct Light
 };
 
 //----------------------------------------
+#if !NO_SHADOWS
+
 static const int PCSS_BLOCKER_SAMPLES = 24;
 static const int PCSS_FILTER_SAMPLES = 48;
 static const float SHADOW_NEAR_PLANE = 0.1;
@@ -264,6 +266,8 @@ float CalcDirectionalShadows(
     return shadowSum / 9.0;
 }
 
+#endif
+
 //----------------------------------------
 float CalcSimpleAmbient()
 {
@@ -361,6 +365,20 @@ float CalcDistanceAttenuation(float distanceToLight, float radius)
 
 //----------------------------------------
 // IBL
+
+float GetEnvironmentMaxMipLevel()
+{
+    uint width, height, mipLevels;
+    g_tCubemap.GetDimensions(0, width, height, mipLevels);
+    return max(float(mipLevels) - 1.0, 0.0);
+}
+
+float3 CalcEnvironmentSpecularWeight(float3 F0, float roughness, float NdotV)
+{
+    float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
+    return F0 * envBRDF.x + envBRDF.y;
+}
+
 float3 CalcIBL(
     float3 normal,
     float3 toView,
@@ -378,11 +396,7 @@ float3 CalcIBL(
     float3 F0 = lerp(float3(0.04, 0.04, 0.04), color, metalness);
     float3 R = reflect(-V, N);
 
-    uint environmentWidth = 1;
-    uint environmentHeight = 1;
-    uint environmentMipLevels = 1;
-    g_tCubemap.GetDimensions(0, environmentWidth, environmentHeight, environmentMipLevels);
-    float maxMipLevel = max((float)environmentMipLevels - 1.0, 0.0);
+    float maxMipLevel = GetEnvironmentMaxMipLevel();
 
     // The last mip provides a cheap diffuse irradiance approximation. The
     // reflection mip selected by roughness acts as a prefiltered environment.
@@ -394,8 +408,7 @@ float3 CalcIBL(
     float3 kD = (1.0 - kS) * (1.0 - metalness);
     float3 diffuseIBL = irradiance * color;
 
-    float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
-    float3 specularIBL = prefilteredColor * (F0 * envBRDF.x + envBRDF.y);
+    float3 specularIBL = prefilteredColor * CalcEnvironmentSpecularWeight(F0, roughness, NdotV);
 
     return (kD * diffuseIBL + specularIBL) * ao;
 }

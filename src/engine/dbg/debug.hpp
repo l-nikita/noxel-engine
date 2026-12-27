@@ -103,8 +103,13 @@ namespace debug
 #define CMD_MSG(msg, category) \
     ::debug::Log((msg), category, cmd::DEFAULT)
 
+#if DEBUG
 #define CMD_DMSG(msg) \
     ::debug::Log((msg), cmd::NONE, cmd::DEFAULT)
+#else
+#define CMD_DMSG(msg) \
+    ((void)0)
+#endif
 
 #define CMD_INFO(msg, category) \
     ::debug::Log((msg), category, cmd::INFO)

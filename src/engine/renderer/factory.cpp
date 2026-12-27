@@ -37,6 +37,9 @@ namespace render
     Shader Factory::CreateShader( const assets::Id& id )
     {
         auto data = g_Assets->LoadData<assets::ShaderData>( id );
+        if ( !data )
+            FATAL_ERROR( "Failed to create shader from invalid data", cmd::RENDERING );
+
         auto device = m_render->GetDevice();
 
         auto vsPath = g_FileSystem->Absolute( data->VertexShaderPath );
@@ -168,7 +171,8 @@ namespace render
     {
         auto asset = g_Assets->GetAsset( id );
         auto data = g_Assets->LoadData<assets::TextureData>( asset );
-        assert( data );
+        if ( !data )
+            FATAL_ERROR( "Failed to create texture from invalid data", cmd::RENDERING );
 
         TextureDesc desc;
         desc.Name = asset->Name.c_str();
