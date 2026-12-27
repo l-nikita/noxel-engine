@@ -28,7 +28,7 @@ VS_OUTPUT main(VS_INPUT input)
 
     pos = mul(pos, View);
     pos = mul(pos, Projection);
-    o.vPos = pos.xyww;
+    o.vPos = float4(pos.xy, 0.0, pos.w); // reversed-Z: 0 is the far plane
 
     return o;
 }

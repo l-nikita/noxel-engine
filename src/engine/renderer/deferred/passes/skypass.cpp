@@ -69,12 +69,12 @@ namespace render::deferred::passes
 
         gp.NumRenderTargets = 1;
         gp.RTVFormats[ 0 ] = swapChain->GetDesc().ColorBufferFormat;
-        gp.DSVFormat = TEX_FORMAT_D24_UNORM_S8_UINT;
+        gp.DSVFormat = TEX_FORMAT_D32_FLOAT;
         gp.PrimitiveTopology = PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
         gp.DepthStencilDesc.DepthEnable = True;
         gp.DepthStencilDesc.DepthWriteEnable = False;
-        gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_LESS_EQUAL;
+        gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_GREATER_EQUAL; // reversed-Z
         gp.RasterizerDesc.CullMode = CULL_MODE_FRONT;
         gp.RasterizerDesc.FillMode = FILL_MODE_SOLID;
 

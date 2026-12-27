@@ -59,12 +59,12 @@ namespace render::deferred
         depthDesc.Type = RESOURCE_DIM_TEX_2D;
         depthDesc.Width = width;
         depthDesc.Height = height;
-        depthDesc.Format = TEX_FORMAT_D24_UNORM_S8_UINT;
+        depthDesc.Format = TEX_FORMAT_D32_FLOAT;
         depthDesc.MipLevels = 1;
         depthDesc.BindFlags = BIND_DEPTH_STENCIL;
         depthDesc.Usage = USAGE_DEFAULT;
 
-        depthDesc.ClearValue.SetDepthStencil( depthDesc.Format, 1.0f, 0 );
+        depthDesc.ClearValue.SetDepthStencil( depthDesc.Format, 0.0f, 0 );
         device->CreateTexture( depthDesc, nullptr, &m_depth );
 
         if ( !m_depth )

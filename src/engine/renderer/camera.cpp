@@ -45,7 +45,9 @@ namespace render
 
     glm::mat4 Camera::GetProjectionMatrix() const
     {
-        return glm::perspectiveLH_ZO( glm::radians( m_fov ), m_aspect, m_near, m_far );
+        // reversed-Z
+        // near and far are swapped
+        return glm::perspectiveLH_ZO( glm::radians( m_fov ), m_aspect, m_far, m_near );
     }
 
     glm::mat4 Camera::GetOrthoProjectionMatrix() const

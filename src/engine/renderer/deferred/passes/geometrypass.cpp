@@ -92,7 +92,7 @@ namespace render::deferred::passes
         gp.RTVFormats[ 1 ] = TEX_FORMAT_RGBA8_UNORM; // Normal
         gp.RTVFormats[ 2 ] = TEX_FORMAT_RGBA16_FLOAT; // Position
         gp.RTVFormats[ 3 ] = TEX_FORMAT_RGBA8_UNORM; // Specular
-        gp.DSVFormat = TEX_FORMAT_D24_UNORM_S8_UINT;
+        gp.DSVFormat = TEX_FORMAT_D32_FLOAT;
 
         gp.PrimitiveTopology = PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
@@ -102,7 +102,7 @@ namespace render::deferred::passes
 
         gp.DepthStencilDesc.DepthEnable = True;
         gp.DepthStencilDesc.DepthWriteEnable = True;
-        gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_LESS;
+        gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_GREATER; // reversed-Z
 
         //-----------------------------------------------------------------------------
         static constexpr LayoutElement elements[ ] = {
