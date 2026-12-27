@@ -15,7 +15,7 @@ namespace render
         explicit MeshBuilder( RenderSystem* render );
 
         // Default meshes
-        MeshData CreateCube();
+        MeshData CreateCube( float uvScale = 1.0f );
 
         void CalculateTangents( std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices );
 

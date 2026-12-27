@@ -107,7 +107,8 @@ namespace assets::loaders
                 data->Textures[ paramName ] = {
                     varBind,
                     varType,
-                    defTex
+                    defTex,
+                    paramVal.value( "srgb", false )
                 };
             }
 

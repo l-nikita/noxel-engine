@@ -31,9 +31,12 @@ namespace render
         void CreatePipelineState( Diligent::GraphicsPipelineStateCreateInfo& info,
                                   const assets::ShaderData& data, IPipelineState** state );
 
-        Diligent::RefCntAutoPtr<ITexture> CreateTexture( const assets::Id& id );
+        Diligent::RefCntAutoPtr<ITexture> CreateTexture( const assets::Id& id, bool srgb = false );
         Diligent::RefCntAutoPtr<ITexture> CreateTextureCube( const TextureCubeData& cubeData );
         Diligent::RefCntAutoPtr<ITexture> CreateTextureCube( const assets::Id& matId );
+
+        Diligent::RefCntAutoPtr<ITexture> CreateMippedTexture( Diligent::TextureDesc desc,
+                                                               std::span<const Diligent::TextureSubResData> slices );
 
         Diligent::RefCntAutoPtr<ITexture> CreateSolidTexture( const std::array<std::uint8_t, 4>& color,
                                                               const std::string& name );

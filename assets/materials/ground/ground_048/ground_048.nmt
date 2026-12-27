@@ -1,0 +1,13 @@
+{
+    "shader": "geometrypass.nshader",
+    "parameters": {
+        "textures": {
+            "color": "ground_048_color.jpg",
+            "normal": "ground_048_normal.jpg",
+            "rough": "ground_048_rough.jpg",
+            "metal": 0.0,
+            "ao": "ground_048_ao.jpg",
+            "height": "ground_048_height.jpg"
+        }
+    }
+}

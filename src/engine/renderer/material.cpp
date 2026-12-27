@@ -49,7 +49,7 @@ namespace render
                     continue;
                 }
 
-                m_textures[ paramName ] = factory->CreateTexture( *id );
+                m_textures[ paramName ] = factory->CreateTexture( *id, shaderParam.Srgb );
                 continue;
             }
 

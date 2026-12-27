@@ -72,6 +72,7 @@ namespace render::deferred
 
         // Temporary scene resources used to verify the Diligent geometry pass.
         std::unique_ptr<Mesh> m_testMesh;
+        std::unique_ptr<Mesh> m_testMesh2;
         std::unique_ptr<Material> m_testMaterial;
         std::unique_ptr<Material> m_testMaterial2;
         std::vector<std::unique_ptr<ModelRenderer>> m_models;

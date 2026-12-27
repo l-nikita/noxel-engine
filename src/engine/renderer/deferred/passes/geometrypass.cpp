@@ -88,7 +88,7 @@ namespace render::deferred::passes
         auto& gp = info.GraphicsPipeline;
 
         gp.NumRenderTargets = 4;
-        gp.RTVFormats[ 0 ] = TEX_FORMAT_RGBA8_UNORM; // Color
+        gp.RTVFormats[ 0 ] = TEX_FORMAT_RGBA8_UNORM_SRGB; // Color
         gp.RTVFormats[ 1 ] = TEX_FORMAT_RGBA8_UNORM; // Normal
         gp.RTVFormats[ 2 ] = TEX_FORMAT_RGBA16_FLOAT; // Position
         gp.RTVFormats[ 3 ] = TEX_FORMAT_RGBA8_UNORM; // Specular

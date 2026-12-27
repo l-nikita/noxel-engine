@@ -27,6 +27,7 @@ namespace assets
             std::string VarBind;
             std::string VarType;
             std::string DefaultTexture;
+            bool Srgb = false;
         };
 
         std::unordered_map<std::string, TextureParam> Textures;

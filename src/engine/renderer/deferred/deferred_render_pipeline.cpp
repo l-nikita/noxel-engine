@@ -232,22 +232,24 @@ namespace render::deferred
     //-----------------------------------------------------------------------------
     void DeferredRenderPipeline::SetupTestModel()
     {
-        const auto metalId = g_Assets->FindAsset( "materials/metal1.nmt", assets::Type::MATERIAL );
-        const auto dirtId = g_Assets->FindAsset( "materials/dirt1.nmt", assets::Type::MATERIAL );
+        const auto metalId = g_Assets->FindAsset( "materials/metal/diamond_plate_007d/diamond_plate_007d.nmt",
+                                                  assets::Type::MATERIAL );
+        const auto groundId = g_Assets->FindAsset( "materials/ground/ground_048/ground_048.nmt",
+                                                   assets::Type::MATERIAL );
         const auto monkeyId = g_Assets->FindAsset( "models/monkey.nmdl", assets::Type::MODEL );
-        if ( !metalId || !dirtId || !monkeyId )
+        if ( !metalId || !groundId || !monkeyId )
             FATAL_ERROR( "Test assets not found", cmd::RENDERING );
 
         auto metalData = g_Assets->LoadData<assets::MaterialData>( *metalId );
-        auto dirtData = g_Assets->LoadData<assets::MaterialData>( *dirtId );
+        auto dirtData = g_Assets->LoadData<assets::MaterialData>( *groundId );
         auto monkeyData = g_Assets->LoadData<assets::ModelData>( *monkeyId );
 
         auto builder = m_render->GetBuilder();
 
         m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), builder->CreateCube() );
+        m_testMesh2 = std::make_unique<Mesh>( m_render->GetDevice(), builder->CreateCube( 4.0f ) );
 
         //m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), monkeyData->CreateCube() );
-
 
         m_testMaterial = std::make_unique<Material>( *metalData );
         m_testMaterial2 = std::make_unique<Material>( *dirtData );
@@ -275,7 +277,7 @@ namespace render::deferred
 
         AddModel( std::move( model5 ) );
 
-        auto floor = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        auto floor = std::make_unique<ModelRenderer>( m_testMesh2.get(), m_testMaterial2.get() );
         floor->m_Transform.Position = glm::vec3( 0, -5, 0 );
         floor->m_Transform.Scale = glm::vec3( 20, 1, 20 );
         AddModel( std::move( floor ) );

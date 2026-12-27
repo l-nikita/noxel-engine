@@ -1,5 +1,6 @@
 #include <cassert>
 #include <ranges>
+#include <span>
 #include <Graphics/GraphicsEngine/interface/RenderDevice.h>
 
 #include "renderer/factory.hpp"
@@ -167,7 +168,33 @@ namespace render
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    RefCntAutoPtr<ITexture> Factory::CreateTexture( const assets::Id& id )
+    RefCntAutoPtr<ITexture> Factory::CreateMippedTexture( TextureDesc desc, std::span<const TextureSubResData> slices )
+    {
+        desc.MipLevels = 0; // full chain
+        desc.BindFlags = BIND_SHADER_RESOURCE | BIND_RENDER_TARGET;
+        desc.Usage = USAGE_DEFAULT;
+        desc.MiscFlags = MISC_TEXTURE_FLAG_GENERATE_MIPS;
+
+        RefCntAutoPtr<ITexture> texture;
+        m_render->GetDevice()->CreateTexture( desc, nullptr, &texture );
+        if ( !texture )
+            return texture;
+
+        auto context = m_render->GetContext();
+        const Box box( 0, desc.Width, 0, desc.Height );
+
+        for ( std::uint32_t i = 0; i < slices.size(); i++ )
+            context->UpdateTexture( texture, 0, i, box, slices[ i ],
+                                    RESOURCE_STATE_TRANSITION_MODE_TRANSITION,
+                                    RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
+
+        context->GenerateMips( texture->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE ) );
+
+        return texture;
+    }
+
+    //-----------------------------------------------------------------------------
+    RefCntAutoPtr<ITexture> Factory::CreateTexture( const assets::Id& id, bool srgb )
     {
         auto asset = g_Assets->GetAsset( id );
         auto data = g_Assets->LoadData<assets::TextureData>( asset );
@@ -179,23 +206,13 @@ namespace render
         desc.Type = RESOURCE_DIM_TEX_2D;
         desc.Width = data->Width;
         desc.Height = data->Height;
-        desc.Format = TEX_FORMAT_RGBA8_UNORM;
-        desc.MipLevels = 1;
-        desc.BindFlags = BIND_SHADER_RESOURCE;
-        desc.Usage = USAGE_IMMUTABLE;
+        desc.Format = srgb ? TEX_FORMAT_RGBA8_UNORM_SRGB : TEX_FORMAT_RGBA8_UNORM;
 
         TextureSubResData subresource;
         subresource.pData = data->Image;
         subresource.Stride = data->Width * 4u;
 
-        TextureData initData;
-        initData.pSubResources = &subresource;
-        initData.NumSubresources = 1;
-
-        RefCntAutoPtr<ITexture> texture;
-
-        auto device = m_render->GetDevice();
-        device->CreateTexture( desc, &initData, &texture );
+        auto texture = CreateMippedTexture( desc, {&subresource, 1} );
 
         if ( !texture )
             FATAL_ERROR( "Failed to create texture: " + asset->Name, cmd::RENDERING );
@@ -252,10 +269,7 @@ namespace render
         desc.Width = width;
         desc.Height = height;
         desc.ArraySize = 6;
-        desc.Format = TEX_FORMAT_RGBA8_UNORM;
-        desc.MipLevels = 1;
-        desc.BindFlags = BIND_SHADER_RESOURCE;
-        desc.Usage = USAGE_IMMUTABLE;
+        desc.Format = TEX_FORMAT_RGBA8_UNORM_SRGB;
 
         std::array<TextureSubResData, 6> subresources;
         for ( std::size_t i = 0; i < 6; i++ )
@@ -264,14 +278,7 @@ namespace render
             subresources[ i ].Stride = width * data[ i ]->Channels;
         }
 
-        TextureData initData;
-        initData.pSubResources = subresources.data();
-        initData.NumSubresources = 6;
-
-        RefCntAutoPtr<ITexture> texture;
-
-        auto device = m_render->GetDevice();
-        device->CreateTexture( desc, &initData, &texture );
+        auto texture = CreateMippedTexture( desc, subresources );
 
         if ( !texture )
             FATAL_ERROR( "Failed to create texture cube", cmd::RENDERING );

@@ -5,6 +5,9 @@ TextureCube g_tSkyTexture  	    : register(t0);
 SamplerState g_sSampler         : register(s0);
 
 //----------------------------------------
+#include "color.hlsl"
+
+//----------------------------------------
 struct PS_INPUT
 {
     float4 vPos     : SV_POSITION;
@@ -13,5 +16,5 @@ struct PS_INPUT
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
-    return g_tSkyTexture.Sample(g_sSampler, input.vUV);
+    return float4(ToDisplay(g_tSkyTexture.Sample(g_sSampler, input.vUV).rgb), 1.0);
 }

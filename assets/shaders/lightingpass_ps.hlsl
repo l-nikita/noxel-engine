@@ -25,6 +25,7 @@ SamplerState g_sShadowSampler : register(s2);
 
 //----------------------------------------
 #include "lighting.hlsl"
+#include "color.hlsl"
 
 //----------------------------------------
 cbuffer LightsData : register(b0)
@@ -222,5 +223,5 @@ float4 main(PS_INPUT input) : SV_TARGET
     
     result += color * emission;
 
-    return float4(result, 1.0);
+    return float4(ToDisplay(result), 1.0);
 }

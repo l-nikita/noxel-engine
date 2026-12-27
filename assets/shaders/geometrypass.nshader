@@ -12,7 +12,8 @@
             "color": {
                 "var_bind": "g_tColor",
                 "var_type": "MUTABLE",
-                "def_texture": "white"
+                "def_texture": "white",
+                "srgb": true
             },
             "normal": {
                 "var_bind": "g_tNormal",

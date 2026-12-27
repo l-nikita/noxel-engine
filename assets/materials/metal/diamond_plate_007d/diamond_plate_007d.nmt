@@ -1,0 +1,13 @@
+{
+    "shader": "geometrypass.nshader",
+    "parameters": {
+        "textures": {
+            "color": "diamond_plate_007d_color.jpg",
+            "normal": "diamond_plate_007d_normal.jpg",
+            "rough": "diamond_plate_007d_rough.jpg",
+            "metal": "diamond_plate_007d_metal.jpg",
+            "ao": "diamond_plate_007d_ao.jpg",
+            "height": "diamond_plate_007d_height.jpg"
+        }
+    }
+}

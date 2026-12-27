@@ -14,7 +14,7 @@ namespace render
     {
     }
 
-    MeshData MeshBuilder::CreateCube()
+    MeshData MeshBuilder::CreateCube( float uvScale )
     {
         struct CubeFace
         {
@@ -31,9 +31,9 @@ namespace render
             {{-1, 0, 0}, {{-1, -1, -1}, {-1, -1, 1}, {-1, 1, 1}, {-1, 1, -1}}}
         };
         const glm::vec2 uvs[ ] = {
-            {0, 1},
-            {1, 1},
-            {1, 0},
+            {0, uvScale},
+            {uvScale, uvScale},
+            {uvScale, 0},
             {0, 0}
         };
 

@@ -77,6 +77,7 @@ PS_OUTPUT main(PS_INPUT input)
     if ((TextureMask & MATERIAL_HAS_NORMAL_MAP) != 0)
     {
         float3 normal = g_tNormal.Sample(g_sSampler, uv).xyz * 2.0 - 1.0;
+        normal.y = -normal.y; // normal maps are DirectX format (Y-)
         normal.xy *= max(NormalFactor, 0.0);
         finalNormal = normalize(mul(normalize(normal), TBN));
     }
