@@ -1,6 +1,8 @@
 #include "filesystem.hpp"
 
+#include <cassert>
 #include <fstream>
+#include <set>
 #include "dbg/debug.hpp"
 
 namespace fs
@@ -12,9 +14,12 @@ namespace fs
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    FileSystem::FileSystem( const Path& root )
-        : m_rootPath( stdfs::absolute( root ).lexically_normal() )
+    FileSystem::FileSystem( const std::vector<Path>& roots )
     {
+        assert( !roots.empty() );
+
+        for ( const auto& root: roots )
+            m_roots.push_back( stdfs::absolute( root ).lexically_normal() );
     }
 
     //-----------------------------------------------------------------------------
@@ -55,19 +60,36 @@ namespace fs
 
     Path FileSystem::Relative( const Path& path ) const
     {
-        return Absolute( path )
-                .lexically_relative( m_rootPath );
+        if ( path.is_relative() )
+            return path.lexically_normal();
+
+        for ( const auto& root: m_roots )
+        {
+            auto relative = path.lexically_normal().lexically_relative( root );
+            if ( !relative.empty() && *relative.begin() != ".." )
+                return relative;
+        }
+
+        return path.lexically_normal().lexically_relative( m_roots.front() );
     }
 
     Path FileSystem::Absolute( const Path& path ) const
     {
-        return ( path.is_absolute() ? path : m_rootPath / path )
-                .lexically_normal();
+        if ( path.is_absolute() )
+            return path.lexically_normal();
+
+        for ( const auto& root: m_roots )
+        {
+            if ( stdfs::exists( root / path ) )
+                return ( root / path ).lexically_normal();
+        }
+
+        return ( m_roots.front() / path ).lexically_normal();
     }
 
     std::expected<ByteBuffer, std::string> FileSystem::Read( const Path& path ) const
     {
-        const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
+        const Path fPath = Absolute( path );
 
         std::ifstream file( fPath, std::ios::binary | std::ios::ate );
 
@@ -94,7 +116,7 @@ namespace fs
 
     std::expected<std::string, std::string> FileSystem::ReadText( const Path& path ) const
     {
-        const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
+        const Path fPath = Absolute( path );
 
         std::ifstream file( fPath );
 
@@ -109,7 +131,7 @@ namespace fs
 
     bool FileSystem::Write( const Path& path, const ByteBuffer& data ) const
     {
-        const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
+        const Path fPath = Absolute( path );
 
         stdfs::create_directories( fPath.parent_path() );
         std::ofstream file( fPath, std::ios::binary | std::ios::trunc );
@@ -126,7 +148,7 @@ namespace fs
 
     bool FileSystem::WriteText( const Path& path, std::string_view text ) const
     {
-        const Path fPath = path.is_relative() ? ( m_rootPath / path ) : path;
+        const Path fPath = Absolute( path );
 
         stdfs::create_directories( fPath.parent_path() );
         std::ofstream file( fPath, std::ios::trunc );
@@ -143,17 +165,24 @@ namespace fs
     {
         m_files.clear();
 
-        const auto assetsPath = m_rootPath / "assets";
-        if ( !stdfs::is_directory( assetsPath ) )
-            FATAL_ERROR( "Assets folder not found: " + assetsPath.string(), cmd::FILESYSTEM );
+        std::set<Path> found;
 
-        constexpr auto options = stdfs::directory_options::skip_permission_denied;
-        for ( const auto& entry: stdfs::recursive_directory_iterator( assetsPath, options ) )
+        for ( const auto& root: m_roots )
         {
-            if ( !entry.is_regular_file() )
-                continue;
+            if ( !stdfs::is_directory( root ) )
+                FATAL_ERROR( "Content folder not found: " + root.string(), cmd::FILESYSTEM );
 
-            m_files.push_back( entry.path() );
+            constexpr auto options = stdfs::directory_options::skip_permission_denied;
+            for ( const auto& entry: stdfs::recursive_directory_iterator( root, options ) )
+            {
+                if ( !entry.is_regular_file() )
+                    continue;
+
+                if ( !found.insert( entry.path().lexically_relative( root ) ).second )
+                    continue;
+
+                m_files.push_back( entry.path() );
+            }
         }
     }
 
@@ -162,8 +191,8 @@ namespace fs
         return m_files;
     }
 
-    Path FileSystem::RootPath() const
+    const std::vector<Path>& FileSystem::GetRoots() const
     {
-        return m_rootPath;
+        return m_roots;
     }
 }

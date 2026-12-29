@@ -1,5 +1,8 @@
 #pragma once
 
+#include <memory>
+#include <string>
+
 #include "common.hpp"
 
 //-----------------------------------------------------------------------------
@@ -14,19 +17,28 @@ enum class GraphicsAPI : int
 
 //-----------------------------------------------------------------------------
 
+class IApplication;
 class Window;
 
 //-----------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
-class ENGINE_API IEngine
+struct EngineArgs
+{
+    std::string AppName;
+};
+
+//-----------------------------------------------------------------------------
+//
+//-----------------------------------------------------------------------------
+class IEngine
 {
 public:
     virtual ~IEngine() = default;
 
-    virtual void Initialize() = 0;
+    virtual void Initialize( EngineArgs args ) = 0;
 
-    virtual void Run() = 0;
+    virtual void Run( std::unique_ptr<IApplication> application ) = 0;
     virtual void Quit() = 0;
     virtual void Shutdown() = 0;
     virtual bool IsRunning() = 0;
@@ -34,7 +46,6 @@ public:
     virtual void Update() = 0;
     virtual void FixedUpdate() = 0;
     virtual void Render() = 0;
-    virtual void DrawPlayer() = 0; // REMOVE
 
     virtual float DeltaTime() = 0;
     virtual float FixedAlpha() = 0;
@@ -46,4 +57,4 @@ public:
     virtual GraphicsAPI GetGraphicsAPI() = 0;
 };
 
-extern ENGINE_API IEngine* g_Engine;
+extern IEngine* g_Engine;

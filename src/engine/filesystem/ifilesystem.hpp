@@ -36,7 +36,7 @@ namespace fs
         virtual void SearchFiles() = 0;
         virtual const Files& GetAllFiles() const = 0;
 
-        virtual Path RootPath() const = 0;
+        virtual const std::vector<Path>& GetRoots() const = 0;
     };
 }
 

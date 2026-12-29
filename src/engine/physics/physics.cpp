@@ -18,7 +18,6 @@
 #include <thread>
 #include <glm/glm.hpp>
 
-#include "engine.hpp"
 #include "dbg/debug.hpp"
 
 namespace phys
@@ -55,8 +54,6 @@ namespace phys
     };
 
 #endif // JPH_ENABLE_ASSERTS
-
-    static BodyID g_BodyId;
 
     //-----------------------------------------------------------------------------
     //
@@ -104,46 +101,6 @@ namespace phys
         contact_listener = new MyContactListener();
         m_system->SetContactListener( contact_listener );
 
-        //---------------------------------------------------------------------
-        JoltPhysics::CreateShapeBox(
-            RVec3( 0.0f, -5.0f, 0.0f ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 20.0f, 1.0f, 20.0f ) ),
-            EActivation::Activate, EMotionType::Static );
-
-        JoltPhysics::CreateShapeBox(
-            RVec3( 5.0f, -3.0f, 10.0f ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 3.0f, 1.0f, 3.0f ) ),
-            EActivation::Activate, EMotionType::Static, Layers::NON_MOVING );
-
-        //---------------------------------------------------------------------
-        JoltPhysics::CreateShapeBox(
-            RVec3( 0, -3, -5 ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 1.0f, 1.0f, 1.0f ) ),
-            EActivation::Activate, EMotionType::Static, Layers::NON_MOVING );
-
-        JoltPhysics::CreateShapeBox(
-            RVec3( 0, -3, 15 ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 1.0f, 1.0f, 1.0f ) ),
-            EActivation::Activate, EMotionType::Static, Layers::NON_MOVING );
-
-        JoltPhysics::CreateShapeBox(
-            RVec3( -5, -3, -2 ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 1.0f, 1.0f, 1.0f ) ),
-            EActivation::Activate, EMotionType::Static, Layers::NON_MOVING );
-
-        g_BodyId = JoltPhysics::CreateShapeBox(
-            RVec3( 0, 0, 0 ), Quat::sIdentity(),
-            RVec3( 0.0f, 0.0f, 0.0f ), Quat::sIdentity(),
-            new JPH::BoxShapeSettings( JPH::RVec3( 0.5f, 0.5f, 0.5f ) ),
-            EActivation::Activate, EMotionType::Static, Layers::MOVING );
-
-        //---------------------------------------------------------------------
-        m_system->OptimizeBroadPhase();
         m_isRunning = true;
 
         return {};
@@ -193,19 +150,6 @@ namespace phys
         PROF_START( "Physics::Update", "Physics" );
 
         constexpr auto cCollisionSteps = 1;
-
-        auto& iBody = m_system->GetBodyInterface();
-
-        const auto totalTime = g_Engine->ElapsedTime();
-
-        iBody.SetPosition( g_BodyId, Vec3(
-                               sin( totalTime ) * 1.0f,
-                               -3.0f,
-                               cos( totalTime ) * 1.0f
-                           ), EActivation::Activate );
-
-        const auto rot = glm::angleAxis( totalTime * 3.0f, glm::normalize( glm::vec3( 0.0f, 1.0f, 0.0f ) ) );
-        iBody.SetRotation( g_BodyId, utils::JPH_Quat_GLM( rot ), JPH::EActivation::Activate );
 
         // Step the world
         m_system->Update( dt, cCollisionSteps, m_tempAllocator, m_jobSystem );

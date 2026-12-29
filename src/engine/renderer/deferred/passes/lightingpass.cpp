@@ -2,7 +2,6 @@
 
 #include "renderer/deferred/passes/lightingpass.hpp"
 #include "iengine.hpp"
-#include "player.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"

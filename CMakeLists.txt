@@ -66,13 +66,23 @@ FetchContent_Declare(
 FetchContent_MakeAvailable( DiligentCore )
 
 # ------------------ Settings ------------------
-set( BUILD_STATIC_LIB OFF CACHE INTERNAL "" )
-set( BUILD_SHARED_LIB ON CACHE INTERNAL "" )
 set( JSON_BuildTests OFF CACHE INTERNAL "" )
+
+# ------------------ Game directory ------------------
+if ( PLATFORM_WIN32 )
+    set( GAME_BIN_DIR "${PROJECT_SOURCE_DIR}/game/bin/win64" )
+else ()
+    set( GAME_BIN_DIR "${PROJECT_SOURCE_DIR}/game/bin/linux64" )
+endif ()
+
+string( APPEND GAME_BIN_DIR "$<$<CONFIG:Debug>:_debug>" )
 
 # ------------------ Subdirectories --------------------
 
 add_subdirectory( src/engine )
-add_subdirectory( src/launcher )
+add_subdirectory( src/sandbox )
 
-set_property( DIRECTORY PROPERTY VS_STARTUP_PROJECT "launcher" )
+enable_testing()
+add_subdirectory( src/tests )
+
+set_property( DIRECTORY PROPERTY VS_STARTUP_PROJECT "sandbox" )

@@ -4,6 +4,7 @@
 
 #include "common.hpp"
 #include "assetsystem/iassetsystem.hpp"
+#include "engine/iapplication.hpp"
 #include "engine/iengine.hpp"
 #include "input/iinput.hpp"
 #include "physics/iphysics.hpp"
@@ -27,7 +28,7 @@ using render::IRenderPipeline;
 //-----------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
-class ENGINE_API Engine final : public IEngine
+class Engine final : public IEngine
 {
 public:
     Engine() = default;
@@ -35,9 +36,9 @@ public:
     Engine( const Engine& ) = delete;
     Engine& operator=( const Engine& ) = delete;
 
-    void Initialize() override;
+    void Initialize( EngineArgs args ) override;
 
-    void Run() override;
+    void Run( std::unique_ptr<IApplication> application ) override;
     void Quit() override;
     void Shutdown() override;
 
@@ -46,7 +47,6 @@ public:
     void Update() override;
     void FixedUpdate() override;
     void Render() override;
-    void DrawPlayer() override; // REMOVE
 
     //-------------------------------------------------
 
@@ -89,6 +89,10 @@ private:
     std::vector<ISystem*> m_systems = {};
 
 private:
+    EngineArgs m_args;
+
+    std::unique_ptr<IApplication> m_application;
+
     Window* m_primaryWindow = nullptr;
     std::vector<std::unique_ptr<Window>> m_windows = {};
 

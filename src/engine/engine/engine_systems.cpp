@@ -23,15 +23,14 @@ IGui* g_Gui = nullptr;
 //-----------------------------------------------------------------------------
 void Engine::InitializeSystems()
 {
-    // TODO: Make projects system
     const char* basePath = SDL_GetBasePath();
     if ( !basePath )
         FATAL_ERROR( "SDL_GetBasePath Error: " + std::string(SDL_GetError()), cmd::ENGINE );
 
     const auto exeDir = std::filesystem::path( reinterpret_cast<const char8_t*>(basePath) ).parent_path();
-    const auto rootPath = exeDir.parent_path();
+    const auto rootDir = exeDir.parent_path().parent_path();
 
-    g_FileSystem = m_fileSystem = new fs::FileSystem( rootPath );
+    g_FileSystem = m_fileSystem = new fs::FileSystem( {rootDir / m_args.AppName, rootDir / "core"} );
     g_Assets = m_assetSystem = new assets::AssetSystem();
     g_Input = m_input = new input::Input();
     g_Physics = m_physics = new phys::JoltPhysics();

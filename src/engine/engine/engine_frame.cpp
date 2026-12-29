@@ -1,6 +1,5 @@
 #include "dbg/debug.hpp"
 #include "engine/engine.hpp"
-#include "engine/player.hpp"
 #include "engine/window.hpp"
 #include "gui/gui.hpp"
 #include "gui/igui.hpp"
@@ -13,9 +12,13 @@
 //-----------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
-void Engine::Run()
+void Engine::Run( std::unique_ptr<IApplication> application )
 {
     using namespace std::chrono;
+
+    m_application = std::move( application );
+    m_application->Initialize();
+
     auto lastTime = high_resolution_clock::now();
     const auto startTime = high_resolution_clock::now();
 
@@ -30,8 +33,7 @@ void Engine::Run()
 
         HandleEvents();
 
-        if ( g_Player )
-            g_Player->HandleInput();
+        m_application->HandleInput();
 
         PROF_START( "Engine::FixedUpdate", "Engine" );
         FixedUpdate();
@@ -46,6 +48,9 @@ void Engine::Run()
         PROF_END( "Engine::Render" );
     }
 
+    m_application->Shutdown();
+    m_application.reset();
+
     Shutdown();
 }
 
@@ -59,8 +64,7 @@ void Engine::Quit()
 //-----------------------------------------------------------------------------
 void Engine::Update()
 {
-    if ( g_Player )
-        g_Player->Update();
+    m_application->Update( DeltaTime() );
 
     const bool isGrave = g_Input->IsKeyPressed( SDL_SCANCODE_GRAVE );
     const bool isF3 = g_Input->IsKeyPressed( SDL_SCANCODE_F3 );
@@ -88,9 +92,7 @@ void Engine::FixedUpdate()
     int steps = 0;
     while ( m_accumulator >= cDeltaTime && steps < cMaxSteps )
     {
-        if ( g_Player )
-            g_Player->FixedUpdate( cDeltaTime );
-
+        m_application->FixedUpdate( cDeltaTime );
         g_Physics->Update( cDeltaTime );
 
         m_accumulator -= cDeltaTime;
@@ -100,17 +102,12 @@ void Engine::FixedUpdate()
 
 void Engine::Render()
 {
-    if ( g_Render && g_Render->GetWindow()->IsMinimized() )
+    if ( m_render && m_render->GetWindow()->IsMinimized() )
     {
         SDL_Delay( 10 );
         return;
     }
 
-    if ( g_RenderPipeline )
-        g_RenderPipeline->Render();
-}
-
-void Engine::DrawPlayer()
-{
-    g_Player->Draw();
+    if ( m_renderPipeline )
+        m_renderPipeline->Render();
 }

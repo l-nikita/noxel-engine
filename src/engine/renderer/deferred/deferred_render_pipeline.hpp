@@ -32,17 +32,14 @@ namespace render::deferred
         void Shutdown() override;
 
         void Render() override;
-        void UpdateTest( const Camera* camera );
 
         Camera* GetCamera() const override;
-        lighting::Manager* GetLightManager();
+        lighting::Manager* GetLightManager() override;
+
+        void AddModel( std::unique_ptr<ModelRenderer> model ) override;
 
     private:
         void SetupSkybox();
-        void SetupTestModel();
-        void SetupTestLights();
-
-        void AddModel( std::unique_ptr<ModelRenderer> model );
 
         void ClearBackBuffer( ITextureView* bBuffer, ITextureView* bBufferDepth );
         void SetAndClearGBuffer();
@@ -70,25 +67,7 @@ namespace render::deferred
         Diligent::RefCntAutoPtr<ITexture> m_skyboxTex;
         Diligent::RefCntAutoPtr<ITextureView> m_skyboxTexView;
 
-        // Temporary scene resources used to verify the Diligent geometry pass.
-        std::unique_ptr<Mesh> m_testMesh;
-        std::unique_ptr<Mesh> m_testMesh2;
-        std::unique_ptr<Mesh> m_testMeshMonkey;
-        std::unique_ptr<Mesh> m_testMeshTeapot;
-        std::unique_ptr<Material> m_testMetal;
-        std::unique_ptr<Material> m_testGround;
-        std::unique_ptr<Material> m_testTile;
-        std::unique_ptr<Material> m_testMarble;
         std::vector<std::unique_ptr<ModelRenderer>> m_models;
-
-        lighting::Light* m_light1 = nullptr;
-        lighting::Light* m_light2 = nullptr;
-        lighting::Light* m_light4 = nullptr;
-        lighting::Light* m_sunLight = nullptr;
-
-        lighting::Light* m_flashlight = nullptr;
-
-        glm::quat m_flashlightRot = glm::quat();
 
     private:
         RenderSystem* m_render = nullptr;

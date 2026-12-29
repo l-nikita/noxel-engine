@@ -16,7 +16,7 @@ namespace profiler
     class Profiler;
     using Profilers = std::unordered_map<std::string, std::unique_ptr<Profiler>>;
 
-    class ENGINE_API Profiler
+    class Profiler
     {
     public:
         static Profilers m_all;

@@ -78,13 +78,7 @@ namespace assets
         if ( auto id = findExact( query ) )
             return id;
 
-        if ( path.is_absolute() )
-            return std::nullopt;
-
-        if ( auto id = findExact( ( fs::Path( "assets" ) / query ).lexically_normal() ) )
-            return id;
-
-        if ( query.has_parent_path() )
+        if ( path.is_absolute() || query.has_parent_path() )
             return std::nullopt;
 
         std::optional<Id> result;
@@ -167,7 +161,7 @@ namespace assets
         }
 
         Id assetId;
-        auto metaPath = relPath.string() + META_EXTENSION;
+        auto metaPath = m_fileSystem->Absolute( relPath ).string() + META_EXTENSION;
 
         if ( !m_fileSystem->Exists( metaPath ) )
         {
@@ -180,11 +174,9 @@ namespace assets
             meta[ "uuid" ] = boost::uuids::to_string( assetId );
 
             auto jsonStr = meta.dump();
+
             if ( !m_fileSystem->WriteText( metaPath, jsonStr ) )
-            {
-                CMD_ERROR( "Failed to write meta file: " + metaPath, cmd::ASSETSYSTEM );
-                return;
-            }
+                CMD_WARNING( "Failed to write meta file: " + metaPath, cmd::ASSETSYSTEM );
         } else
         {
             try

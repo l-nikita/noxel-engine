@@ -57,4 +57,6 @@ build.ninja
 
 build/
 
-!assets/**/*.obj
+/game/bin/
+
+!/game/**/*.obj

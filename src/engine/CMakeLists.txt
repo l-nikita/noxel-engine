@@ -39,20 +39,11 @@ file( GLOB RENDERER_FILES
 
 set( ALL_SOURCES ${SOURCES} ${HEADERS} ${RENDERER_FILES} )
 
-add_library( engine SHARED ${ALL_SOURCES} )
+add_library( engine STATIC ${ALL_SOURCES} )
 
 target_include_directories( engine PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
-)
-
-# ----------------------------------------------
-target_compile_definitions( engine PRIVATE ENGINE_EXPORTS )
-
-add_custom_command( TARGET engine POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:engine>
-        $<TARGET_FILE_DIR:launcher>
 )
 
 # ----------------------------------------------

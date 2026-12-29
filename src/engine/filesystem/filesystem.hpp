@@ -13,7 +13,7 @@ namespace fs
         SYSTEM_METADATA( FILESYSTEM, "FileSystem" );
 
     public:
-        explicit FileSystem( const Path& root );
+        explicit FileSystem( const std::vector<Path>& roots );
 
         SysInit Initialize() override;
         void Shutdown() override;
@@ -35,10 +35,10 @@ namespace fs
         void SearchFiles() override;
         const Files& GetAllFiles() const override;
 
-        Path RootPath() const override;
+        const std::vector<Path>& GetRoots() const override;
 
     private:
         Files m_files;
-        Path m_rootPath;
+        std::vector<Path> m_roots;
     };
 }

@@ -11,16 +11,15 @@
 #include "physics/physics.hpp"
 #include "renderer/irenderpipeline.hpp"
 
-#include "player.hpp"
-
 IEngine* g_Engine = nullptr;
-Player* g_Player = nullptr;
 
 //-----------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
-void Engine::Initialize()
+void Engine::Initialize( EngineArgs args )
 {
+    m_args = args;
+
     CMD_INFO( "Hello! I am engine!", cmd::ENGINE );
 
 #ifdef _DEBUG
@@ -49,9 +48,6 @@ void Engine::Initialize()
         Quit();
     } );
 
-    if ( g_RenderPipeline )
-        g_Player = new Player( g_RenderPipeline->GetCamera() );
-
     CMD_INFO( "Engine initialized successfully", cmd::ENGINE );
 }
 
@@ -61,9 +57,6 @@ void Engine::Initialize()
 void Engine::Shutdown()
 {
     Quit();
-
-    if ( g_Player )
-        delete g_Player, g_Player = nullptr;
 
     ShutdownSystems();
 

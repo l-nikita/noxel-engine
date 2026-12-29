@@ -23,11 +23,12 @@ namespace render
     Factory::Factory( RenderSystem* render )
         : m_render( render )
     {
-        auto shaderPath = g_FileSystem->Absolute( "assets/shaders" ).string();
-        auto cStr = shaderPath.c_str();
+        std::string shaderDirs;
+        for ( const auto& root: g_FileSystem->GetRoots() )
+            shaderDirs += ( root / "shaders" ).string() + ";";
 
         render->GetEngineFactory()->CreateDefaultShaderSourceStreamFactory(
-            cStr,
+            shaderDirs.c_str(),
             &m_shaderSourceFactory
         );
     }
