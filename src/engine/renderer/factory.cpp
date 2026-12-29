@@ -146,6 +146,8 @@ namespace render
             sampler.MagFilter = ParseFilter( sampParam.MagFilter, comparison );
             sampler.MipFilter = ParseFilter( sampParam.MipFilter, comparison );
 
+            sampler.MaxAnisotropy = 16; // used only by ANISOTROPIC filters
+
             sampler.AddressU = ParseAddressMode( sampParam.AddressU );
             sampler.AddressV = ParseAddressMode( sampParam.AddressV );
             sampler.AddressW = ParseAddressMode( sampParam.AddressW );

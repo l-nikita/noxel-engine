@@ -1,9 +1,9 @@
 #pragma once
 
 #include <vector>
-#include "renderer/vertex.hpp"
+#include "vertex.hpp"
 
-namespace render
+namespace assets
 {
     struct MeshData
     {

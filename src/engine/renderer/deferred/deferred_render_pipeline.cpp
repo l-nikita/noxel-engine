@@ -1,17 +1,16 @@
 #include <glm/matrix.hpp>
-#include <Graphics/GraphicsEngine/interface/PipelineState.h>
 
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "assetsystem/materialdata.hpp"
 #include "assetsystem/modeldata.hpp"
+#include "assetsystem/utils/meshbuilder.hpp"
 #include "dbg/debug.hpp"
 #include "engine/iengine.hpp"
 #include "engine/player.hpp"
 #include "engine/window.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/factory.hpp"
-#include "renderer/meshbuilder.hpp"
 #include "renderer/rendersystem.hpp"
 
 namespace render::deferred
@@ -244,12 +243,11 @@ namespace render::deferred
         auto dirtData = g_Assets->LoadData<assets::MaterialData>( *groundId );
         auto monkeyData = g_Assets->LoadData<assets::ModelData>( *monkeyId );
 
-        auto builder = m_render->GetBuilder();
+        m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), MeshBuilder::Get().CreateCube() );
+        m_testMesh2 = std::make_unique<Mesh>( m_render->GetDevice(), MeshBuilder::Get().CreateCube( 4.0f ) );
 
-        m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), builder->CreateCube() );
-        m_testMesh2 = std::make_unique<Mesh>( m_render->GetDevice(), builder->CreateCube( 4.0f ) );
-
-        //m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), monkeyData->CreateCube() );
+        auto mesh = monkeyData->Meshes.front();
+        m_testMeshMonkey = std::make_unique<Mesh>( m_render->GetDevice(), mesh );
 
         m_testMaterial = std::make_unique<Material>( *metalData );
         m_testMaterial2 = std::make_unique<Material>( *dirtData );
@@ -271,7 +269,7 @@ namespace render::deferred
         model4->m_Transform.Position = glm::vec3( -5, 0, 8 ) + glm::vec3( 0, -3, -10 );
         AddModel( std::move( model4 ) );
 
-        auto model5 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        auto model5 = std::make_unique<ModelRenderer>( m_testMeshMonkey.get(), m_testMaterial.get() );
         model5->m_Transform.Scale = glm::vec3( 0.5f );
         g_TestModel = model5.get();
 
@@ -352,7 +350,8 @@ namespace render::deferred
         context->SetRenderTargets( 1, &bBuffer, bBufferDepth, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
 
         context->ClearRenderTarget( bBuffer, CLEAR_COLOR, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
-        context->ClearDepthStencil( bBufferDepth, CLEAR_DEPTH_FLAG, 0.0f, 0, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
+        context->ClearDepthStencil( bBufferDepth, CLEAR_DEPTH_FLAG, 0.0f, 0,
+                                    RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
     }
 
     //-----------------------------------------------------------------------------

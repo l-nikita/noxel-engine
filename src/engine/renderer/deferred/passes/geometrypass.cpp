@@ -1,4 +1,3 @@
-#include <ranges>
 #include <Graphics/GraphicsTools/interface/MapHelper.hpp>
 
 #include "renderer/deferred/passes/geometrypass.hpp"
@@ -6,7 +5,6 @@
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"
 #include "renderer/shader_cbuffers.hpp"
-#include "renderer/vertex.hpp"
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 
 namespace render::deferred::passes
@@ -90,7 +88,7 @@ namespace render::deferred::passes
         gp.NumRenderTargets = 4;
         gp.RTVFormats[ 0 ] = TEX_FORMAT_RGBA8_UNORM_SRGB; // Color
         gp.RTVFormats[ 1 ] = TEX_FORMAT_RGBA8_UNORM; // Normal
-        gp.RTVFormats[ 2 ] = TEX_FORMAT_RGBA16_FLOAT; // Position
+        gp.RTVFormats[ 2 ] = TEX_FORMAT_RGBA32_FLOAT; // Position, 16F is too coarse for shadow lookups
         gp.RTVFormats[ 3 ] = TEX_FORMAT_RGBA8_UNORM; // Specular
         gp.DSVFormat = TEX_FORMAT_D32_FLOAT;
 
@@ -106,15 +104,15 @@ namespace render::deferred::passes
 
         //-----------------------------------------------------------------------------
         static constexpr LayoutElement elements[ ] = {
-            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Position ), sizeof( Vertex )},
-            {"ATTRIB", 1, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Normal ), sizeof( Vertex )},
-            {"ATTRIB", 2, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Tangent ), sizeof( Vertex )},
-            {"ATTRIB", 3, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Bitangent ), sizeof( Vertex )},
-            {"ATTRIB", 4, 0, 2, VT_FLOAT32, False, offsetof( Vertex, UV ), sizeof( Vertex )},
-            {"ATTRIB", 5, 0, 4, VT_FLOAT32, False, offsetof( Vertex, Color ), sizeof( Vertex )},
+            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Position ), sizeof( assets::Vertex )},
+            {"ATTRIB", 1, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Normal ), sizeof( assets::Vertex )},
+            {"ATTRIB", 2, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Tangent ), sizeof( assets::Vertex )},
+            {"ATTRIB", 3, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Bitangent ), sizeof( assets::Vertex )},
+            {"ATTRIB", 4, 0, 2, VT_FLOAT32, False, offsetof( assets::Vertex, UV ), sizeof( assets::Vertex )},
+            {"ATTRIB", 5, 0, 4, VT_FLOAT32, False, offsetof( assets::Vertex, Color ), sizeof( assets::Vertex )},
         };
 
-        static_assert( std::is_standard_layout_v<Vertex> );
+        static_assert( std::is_standard_layout_v<assets::Vertex> );
 
         gp.InputLayout.LayoutElements = elements;
         gp.InputLayout.NumElements = std::size( elements );

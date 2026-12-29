@@ -7,6 +7,7 @@
 
 #include "common.hpp"
 #include "engine/window.hpp"
+#include "assetsystem/utils/meshbuilder.hpp"
 
 namespace render
 {
@@ -36,7 +37,6 @@ namespace render
     //-----------------------------------------------------------------------------
 
     class Factory;
-    class MeshBuilder;
 
     //-----------------------------------------------------------------------------
     //
@@ -72,7 +72,6 @@ namespace render
         IEngineFactory* GetEngineFactory() const;
 
         Factory* GetFactory() const;
-        MeshBuilder* GetBuilder() const;
 
         const DefaultTextures& GetDefaultTextures();
 
@@ -85,7 +84,6 @@ namespace render
         Window* m_window = nullptr;
 
         std::unique_ptr<Factory> m_factory;
-        std::unique_ptr<MeshBuilder> m_builder;
 
         DefaultTextures m_defTextures = {};
 

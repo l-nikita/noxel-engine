@@ -2,11 +2,10 @@
 
 #include "renderer/deferred/passes/skypass.hpp"
 #include "assetsystem/iassetsystem.hpp"
+#include "assetsystem/utils/meshbuilder.hpp"
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"
-#include "renderer/meshbuilder.hpp"
 #include "renderer/shader_cbuffers.hpp"
-#include "renderer/vertex.hpp"
 
 namespace render::deferred::passes
 {
@@ -79,10 +78,10 @@ namespace render::deferred::passes
         gp.RasterizerDesc.FillMode = FILL_MODE_SOLID;
 
         static constexpr LayoutElement elements[ ] = {
-            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Position ), sizeof( Vertex )},
+            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Position ), sizeof( assets::Vertex )},
         };
 
-        static_assert( std::is_standard_layout_v<Vertex> );
+        static_assert( std::is_standard_layout_v<assets::Vertex> );
 
         gp.InputLayout.LayoutElements = elements;
         gp.InputLayout.NumElements = std::size( elements );
@@ -135,8 +134,7 @@ namespace render::deferred::passes
     //-----------------------------------------------------------------------------
     void SkyPass::SetupCubemap()
     {
-        auto builder = m_render->GetBuilder();
-        auto cube = builder->CreateCube();
+        auto cube = MeshBuilder::Get().CreateCube();
 
         m_cubeMesh = std::make_unique<Mesh>( m_render->GetDevice(), cube );
         m_cubeModel = std::make_unique<ModelRenderer>( m_cubeMesh.get() );

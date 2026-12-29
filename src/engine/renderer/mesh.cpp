@@ -7,7 +7,7 @@ namespace render
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    Mesh::Mesh( IRenderDevice* device, const MeshData& data )
+    Mesh::Mesh( IRenderDevice* device, const assets::MeshData& data )
         : m_indexCount( data.Indices.size() )
     {
         CreateVertexBuffer( device, data );
@@ -33,22 +33,22 @@ namespace render
     }
 
     //-----------------------------------------------------------------------------
-    void Mesh::CreateVertexBuffer( IRenderDevice* device, const MeshData& data )
+    void Mesh::CreateVertexBuffer( IRenderDevice* device, const assets::MeshData& data )
     {
         BufferDesc vbDesc;
         vbDesc.Name = "Mesh Vertex Buffer";
-        vbDesc.Size = data.Vertices.size() * sizeof( Vertex );
+        vbDesc.Size = data.Vertices.size() * sizeof( assets::Vertex );
         vbDesc.Usage = USAGE_IMMUTABLE;
         vbDesc.BindFlags = BIND_VERTEX_BUFFER;
 
         BufferData vbData;
         vbData.pData = data.Vertices.data();
-        vbData.DataSize = data.Vertices.size() * sizeof( Vertex );
+        vbData.DataSize = data.Vertices.size() * sizeof( assets::Vertex );
 
         device->CreateBuffer( vbDesc, &vbData, &m_vertexBuffer );
     }
 
-    void Mesh::CreateIndexBuffer( IRenderDevice* device, const MeshData& data )
+    void Mesh::CreateIndexBuffer( IRenderDevice* device, const assets::MeshData& data )
     {
         BufferDesc ibDesc;
         ibDesc.Name = "Mesh Index Buffer";

@@ -2,9 +2,9 @@
 
 #include "renderer/deferred/passes/shadowpass.hpp"
 #include "assetsystem/iassetsystem.hpp"
+#include "assetsystem/utils/meshbuilder.hpp"
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"
-#include "renderer/meshbuilder.hpp"
 #include "renderer/shader_cbuffers.hpp"
 
 namespace render::deferred::passes
@@ -72,15 +72,18 @@ namespace render::deferred::passes
         gp.DSVFormat = TEX_FORMAT_D24_UNORM_S8_UINT;
         gp.PrimitiveTopology = PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
+        // Covers the 3x3 PCF footprint on surfaces tilted to the light
+        gp.RasterizerDesc.SlopeScaledDepthBias = 3.0f;
+
         gp.DepthStencilDesc.DepthEnable = True;
         gp.DepthStencilDesc.DepthWriteEnable = True;
         gp.DepthStencilDesc.DepthFunc = COMPARISON_FUNC_LESS;
 
         static constexpr LayoutElement elements[ ] = {
-            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( Vertex, Position ), sizeof( Vertex )},
+            {"ATTRIB", 0, 0, 3, VT_FLOAT32, False, offsetof( assets::Vertex, Position ), sizeof( assets::Vertex )},
         };
 
-        static_assert( std::is_standard_layout_v<Vertex> );
+        static_assert( std::is_standard_layout_v<assets::Vertex> );
 
         gp.InputLayout.LayoutElements = elements;
         gp.InputLayout.NumElements = std::size( elements );

@@ -1,16 +1,11 @@
-#include "renderer/meshbuilder.hpp"
+#include "assetsystem/utils/meshbuilder.hpp"
 
-namespace render
+namespace assets::utils
 {
-    //-----------------------------------------------------------------------------
-
-    using namespace Diligent;
-
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    MeshBuilder::MeshBuilder( RenderSystem* render )
-        : m_render( render )
+    MeshBuilder::MeshBuilder()
     {
     }
 
@@ -69,7 +64,7 @@ namespace render
             v.Bitangent = glm::vec3( 0.0f );
         }
 
-        for ( size_t i = 0; i < indices.size(); i += 3 )
+        for ( size_t i = 0; i + 2 < indices.size(); i += 3 )
         {
             Vertex& v0 = vertices[ indices[ i + 0 ] ];
             Vertex& v1 = vertices[ indices[ i + 1 ] ];
@@ -81,7 +76,11 @@ namespace render
             glm::vec2 deltaUV1 = v1.UV - v0.UV;
             glm::vec2 deltaUV2 = v2.UV - v0.UV;
 
-            float f = 1.0f / ( deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y );
+            const float det = deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y;
+            if ( det == 0.0f )
+                continue;
+
+            float f = 1.0f / det;
 
             glm::vec3 tangent;
             glm::vec3 bitangent;
@@ -104,7 +103,14 @@ namespace render
 
         for ( auto& v: vertices )
         {
-            v.Tangent = glm::normalize( v.Tangent - v.Normal * glm::dot( v.Normal, v.Tangent ) );
+            v.Tangent -= v.Normal * glm::dot( v.Normal, v.Tangent );
+
+            if ( glm::dot( v.Tangent, v.Tangent ) < 1e-12f )
+                v.Tangent = glm::cross( v.Normal, std::abs( v.Normal.x ) < 0.9f
+                                                      ? glm::vec3( 1.0f, 0.0f, 0.0f )
+                                                      : glm::vec3( 0.0f, 1.0f, 0.0f ) );
+
+            v.Tangent = glm::normalize( v.Tangent );
             v.Bitangent = glm::normalize( glm::cross( v.Normal, v.Tangent ) );
         }
     }

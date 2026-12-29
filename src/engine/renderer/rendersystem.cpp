@@ -10,7 +10,6 @@
 #include "engine/iengine.hpp"
 #include "engine/window.hpp"
 #include "renderer/factory.hpp"
-#include "renderer/meshbuilder.hpp"
 
 namespace render
 {
@@ -69,7 +68,6 @@ namespace render
         } );
 
         m_factory = std::make_unique<Factory>( this );
-        m_builder = std::make_unique<MeshBuilder>( this );
 
         CreateDefaultTextures();
 
@@ -119,11 +117,6 @@ namespace render
     Factory* RenderSystem::GetFactory() const
     {
         return m_factory.get();
-    }
-
-    MeshBuilder* RenderSystem::GetBuilder() const
-    {
-        return m_builder.get();
     }
 
     //-----------------------------------------------------------------------------

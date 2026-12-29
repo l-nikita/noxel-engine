@@ -2,7 +2,7 @@
 
 #include <Common/interface/RefCntAutoPtr.hpp>
 
-#include "renderer/meshdata.hpp"
+#include "assetsystem/meshdata.hpp"
 #include "renderer/rendersystem.hpp"
 
 namespace render
@@ -13,7 +13,7 @@ namespace render
     class Mesh
     {
     public:
-        Mesh( IRenderDevice* device, const MeshData& data );
+        Mesh( IRenderDevice* device, const assets::MeshData& data );
 
         IBuffer* GetVertexBuffer() const;
         IBuffer* GetIndexBuffer() const;
@@ -25,7 +25,7 @@ namespace render
         std::uint32_t m_indexCount;
 
     private:
-        void CreateVertexBuffer( IRenderDevice* device, const MeshData& data );
-        void CreateIndexBuffer( IRenderDevice* device, const MeshData& data );
+        void CreateVertexBuffer( IRenderDevice* device, const assets::MeshData& data );
+        void CreateIndexBuffer( IRenderDevice* device, const assets::MeshData& data );
     };
 }

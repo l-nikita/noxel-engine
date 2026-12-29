@@ -51,7 +51,7 @@ namespace render::deferred
 
         createRenderTarget( m_color, "GBuffer Color", TEX_FORMAT_RGBA8_UNORM_SRGB );
         createRenderTarget( m_normal, "GBuffer Normal", TEX_FORMAT_RGBA8_UNORM );
-        createRenderTarget( m_position, "GBuffer Position", TEX_FORMAT_RGBA16_FLOAT );
+        createRenderTarget( m_position, "GBuffer Position", TEX_FORMAT_RGBA32_FLOAT );
         createRenderTarget( m_specular, "GBuffer Specular", TEX_FORMAT_RGBA8_UNORM );
 
         TextureDesc depthDesc;
