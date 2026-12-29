@@ -20,6 +20,7 @@
         "nlohmann-json",
         "stb",
         "tinygltf",
+        "tinyobjloader",
         {
             "name": "imgui",
             "features": [

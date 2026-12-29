@@ -56,3 +56,5 @@ vcpkg_installed/
 build.ninja
 
 build/
+
+!assets/**/*.obj

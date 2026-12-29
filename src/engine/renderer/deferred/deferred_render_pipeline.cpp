@@ -85,7 +85,7 @@ namespace render::deferred
     void DeferredRenderPipeline::Shutdown()
     {
         m_models.clear();
-        m_testMaterial.reset();
+        m_testMetal.reset();
         m_testMesh.reset();
 
         m_GBuffer.reset();
@@ -160,7 +160,7 @@ namespace render::deferred
         {
             if ( !g_Player->m_Model )
             {
-                auto model = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+                auto model = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMetal.get() );
                 model->SetScale( glm::vec3( 0.3f, 1.0f, 0.3f ) );
                 g_Player->m_Model = model.get();
 
@@ -182,7 +182,7 @@ namespace render::deferred
         m_light1->SetPosition( pos );
 
         if ( g_Player )
-            m_light2->LookAt( g_Player->GetPosition() );
+            m_light2->LookAt( g_TestModel->GetPosition() );
 
         float t = 1.0f - glm::exp( -12.0f * deltaTime );
         t = glm::clamp( t, 0.0f, 1.0f );
@@ -223,8 +223,8 @@ namespace render::deferred
         if ( !skyboxMat )
             FATAL_ERROR( "Skybox material not found", cmd::RENDERING );
 
-        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
-        m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
+        m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
+        //m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
         m_skyboxTexView = m_skyboxTex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE );
     }
 
@@ -249,38 +249,38 @@ namespace render::deferred
         auto mesh = monkeyData->Meshes.front();
         m_testMeshMonkey = std::make_unique<Mesh>( m_render->GetDevice(), mesh );
 
-        m_testMaterial = std::make_unique<Material>( *metalData );
-        m_testMaterial2 = std::make_unique<Material>( *dirtData );
+        m_testMetal = std::make_unique<Material>( *metalData );
+        m_testGround = std::make_unique<Material>( *dirtData );
 
         //-----------------------------------------------------------------------------
-        //auto model = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
-        //model->SetPosition( glm::vec3( 0.0f, -2.0f, 5.0f ) );
-        //AddModel( std::move( model ) );
+        auto model = std::make_unique<ModelRenderer>( m_testMeshMonkey.get(), m_testGround.get() );
+        model->SetPosition( glm::vec3( -10.0f, -2.0f, 5.0f ) );
+        AddModel( std::move( model ) );
 
-        auto model2 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        auto model2 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMetal.get() );
         model2->m_Transform.Position = glm::vec3( 0, 0, 5 ) + glm::vec3( 0, -3, -10 );
         AddModel( std::move( model2 ) );
 
-        auto model3 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial2.get() );
+        auto model3 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testGround.get() );
         model3->m_Transform.Position = glm::vec3( 0, 0, 8 ) + glm::vec3( 0, -3, 7 );
         AddModel( std::move( model3 ) );
 
-        auto model4 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        auto model4 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMetal.get() );
         model4->m_Transform.Position = glm::vec3( -5, 0, 8 ) + glm::vec3( 0, -3, -10 );
         AddModel( std::move( model4 ) );
 
-        auto model5 = std::make_unique<ModelRenderer>( m_testMeshMonkey.get(), m_testMaterial.get() );
+        auto model5 = std::make_unique<ModelRenderer>( m_testMeshMonkey.get(), m_testMetal.get() );
         model5->m_Transform.Scale = glm::vec3( 0.5f );
         g_TestModel = model5.get();
 
         AddModel( std::move( model5 ) );
 
-        auto floor = std::make_unique<ModelRenderer>( m_testMesh2.get(), m_testMaterial2.get() );
+        auto floor = std::make_unique<ModelRenderer>( m_testMesh2.get(), m_testGround.get() );
         floor->m_Transform.Position = glm::vec3( 0, -5, 0 );
         floor->m_Transform.Scale = glm::vec3( 20, 1, 20 );
         AddModel( std::move( floor ) );
 
-        auto platform = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMaterial.get() );
+        auto platform = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMetal.get() );
         platform->m_Transform.Position = glm::vec3( 5, -3, 10 );
         platform->m_Transform.Scale = glm::vec3( 3, 1, 3 );
         AddModel( std::move( platform ) );
@@ -301,7 +301,7 @@ namespace render::deferred
 
         m_light2->SetColor( glm::vec3( 1.0f, 1.0f, 1.0f ) )
                 .SetBrightness( 2.0f )
-                .SetPosition( glm::vec3( 0.0f, -3.0f, 7.0f ) )
+                .SetPosition( glm::vec3( 0.0f, -3.0f, 11.0f ) )
                 .SetRadius( 45.0f )
                 .SetOuterCutoff( 70.0f )
                 .SetRotation( glm::rotation( forward, -forward ) );
@@ -312,13 +312,16 @@ namespace render::deferred
                 .SetRadius( 5.0f );
 
         m_light4 = lights->CreateLight( lighting::LIGHT_SPOT, true ).Light.get();
-        m_light4->SetColor( glm::vec3( 1.0f, 0.0f, 1.0f ) )
-                .SetBrightness( 2.0f )
-                .SetPosition( glm::vec3( -9.0f, -3.0f, -10.0f ) )
-                .SetRotation( glm::angleAxis( glm::radians( 45.0f ), m_light4->Up() ) )
+        m_light4->SetColor( glm::vec3( 0.0f, 1.0f, 0.0f ) )
+                .SetBrightness( 15.0f )
+                .SetPosition( glm::vec3( -10.0f, 4.0f, 9.0f ) )
                 .SetRadius( 20.0f )
-                .SetOuterCutoff( 90.0f );
+                .SetInnerCutoff( 0.0f )
+                .SetOuterCutoff( 30.0f );
 
+        m_light4->LookAt( glm::vec3( -10.0f, -2.0f, 5.0f ) );
+
+        /*
         const glm::vec3 sunDirection = glm::normalize( glm::vec3( -0.35f, -1.0f, 0.25f ) );
 
         m_sunLight = lights->CreateLight( lighting::LIGHT_DIRECTIONAL, true ).Light.get();
@@ -326,6 +329,7 @@ namespace render::deferred
                 .SetRotation( glm::rotation( glm::vec3( 0.0f, 0.0f, 1.0f ), sunDirection ) )
                 .SetPosition( glm::vec3( 0.0f, -3.0f, 0.0f ) - sunDirection * 35.0f )
                 .SetRadius( 60.0f );
+                */
 
         m_flashlight = lights->CreateLight( lighting::LIGHT_SPOT, true ).Light.get();
         m_flashlight->SetColor( glm::vec3( 1.0f, 1.0f, 1.0f ) )

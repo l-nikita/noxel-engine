@@ -34,7 +34,7 @@ namespace assets
     };
 
     static const std::string SUPPORTED_MESH_FORMATS[ ] = {
-        ".glb", ".gltf"
+        ".glb", ".gltf", ".obj"
     };
 
     constexpr auto MATERIAL_EXTENSION = ".nmt";

@@ -22,7 +22,18 @@ namespace assets::loaders
 
         ModelDataLoad LoadImpl( fs::IFileSystem* fileSystem, const Asset* asset ) override;
 
-        MeshData LoadPrimitive( const tinygltf::Model& model, const tinygltf::Primitive& primitive );
+    private:
+        ModelDataLoad LoadGlTF( const fs::IFileSystem* fileSystem,
+                                const fs::ByteBuffer& buffer,
+                                const fs::Path& srcPath,
+                                const Asset* asset,
+                                std::unique_ptr<ModelData> data );
+
+        ModelDataLoad LoadObj( const fs::IFileSystem* fileSystem,
+                               const fs::ByteBuffer& buffer,
+                               const fs::Path& srcPath,
+                               const Asset* asset,
+                               std::unique_ptr<ModelData> data );
 
     private:
         utils::glTF m_glTF = {};

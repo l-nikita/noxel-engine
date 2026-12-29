@@ -63,6 +63,7 @@ target_link_libraries( engine PUBLIC
         nlohmann_json::nlohmann_json
         imgui::imgui
         Boost::uuid
+        tinyobjloader::tinyobjloader
 
         Diligent-BuildSettings
         Diligent-TargetPlatform

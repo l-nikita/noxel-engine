@@ -17,7 +17,7 @@ namespace assets::utils
         // Default meshes
         MeshData CreateCube( float uvScale = 1.0f );
 
-        static void CalculateTangents( std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices );
+        void CalculateTangents( std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices );
     };
 }
 

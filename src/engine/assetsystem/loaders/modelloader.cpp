@@ -1,6 +1,11 @@
 #define TINYGLTF_IMPLEMENTATION
 
+#include <map>
+#include <spanstream>
+#include <tuple>
 #include <nlohmann/json.hpp>
+#include <tiny_obj_loader.h>
+#include <glm/gtc/type_ptr.hpp>
 
 #include "assetsystem/loaders/modelloader.hpp"
 #include "assetsystem/iassetsystem.hpp"
@@ -51,12 +56,49 @@ namespace assets::loaders
             );
         }
 
-        // 3. Load glTF model
         auto modelBuffer = readResult.value();
 
+        // 3. Load model
+        const auto loadResult = [&]() -> ModelDataLoad
+        {
+            if ( srcPath.extension() == ".glb" || srcPath.extension() == ".gltf" )
+                return LoadGlTF( fileSystem, modelBuffer, srcPath, asset, std::move( data ) );
+
+            if ( srcPath.extension() == ".obj" )
+                return LoadObj( fileSystem, modelBuffer, srcPath, asset, std::move( data ) );
+
+            return std::unexpected(
+                AssetError{
+                    AssetErrorCode::INVALID_FORMAT,
+                    std::format( "Unsupported model format: {}", srcPath.string() ),
+                    asset->Path
+                }
+            );
+        };
+
+        return loadResult();
+    }
+
+    ModelDataLoad ModelLoader::LoadGlTF( const fs::IFileSystem* fileSystem,
+                                         const fs::ByteBuffer& buffer,
+                                         const fs::Path& srcPath,
+                                         const Asset* asset,
+                                         std::unique_ptr<ModelData> data )
+    {
+        const auto invalidData = [&]( const std::string& reason )
+        {
+            return std::unexpected(
+                AssetError{
+                    AssetErrorCode::INVALID_DATA,
+                    std::format( "Failed to load glTF model: {}\n{}", srcPath.string(), reason ),
+                    asset->Path
+                }
+            );
+        };
+
         const auto baseDir = fileSystem->Absolute( srcPath ).parent_path().string();
-        const auto size = static_cast<unsigned int>(modelBuffer.size());
-        const bool isBinary = std::string_view( reinterpret_cast<const char*>(modelBuffer.data()), size )
+        const auto size = static_cast<unsigned int>(buffer.size());
+        const bool isBinary = std::string_view( reinterpret_cast<const char*>(buffer.data()), size )
                 .starts_with( "glTF" );
 
         tinygltf::Model model;
@@ -65,20 +107,12 @@ namespace assets::loaders
         std::string err, warn;
 
         const bool loaded = isBinary
-                                ? loader.LoadBinaryFromMemory( &model, &err, &warn, modelBuffer.data(), size, baseDir )
+                                ? loader.LoadBinaryFromMemory( &model, &err, &warn, buffer.data(), size, baseDir )
                                 : loader.LoadASCIIFromString( &model, &err, &warn,
-                                                              reinterpret_cast<const char*>(modelBuffer.data()),
+                                                              reinterpret_cast<const char*>(buffer.data()),
                                                               size, baseDir );
         if ( !loaded )
-        {
-            return std::unexpected(
-                AssetError{
-                    AssetErrorCode::INVALID_DATA,
-                    std::format( "Failed to load glTF file: {}\n{}", srcPath.string(), err ),
-                    asset->Path
-                }
-            );
-        }
+            return invalidData( err );
 
         if ( !warn.empty() )
             CMD_WARNING( "glTF Warning: " + asset->Path.string() + " - " + warn, cmd::ASSETSYSTEM );
@@ -87,124 +121,124 @@ namespace assets::loaders
             CMD_ERROR( "glTF Error: " + asset->Path.string() + " - " + err, cmd::ASSETSYSTEM );
 
         if ( model.meshes.empty() )
-        {
-            return std::unexpected(
-                AssetError{
-                    AssetErrorCode::INVALID_DATA,
-                    std::format( "glTF file has no meshes: {}", srcPath.string() ),
-                    asset->Path
-                }
-            );
-        }
+            return invalidData( "Model has no meshes" );
 
         for ( const auto& mesh: model.meshes )
         {
             for ( const auto& primitive: mesh.primitives )
-                data->Meshes.push_back( LoadPrimitive( model, primitive ) );
+                data->Meshes.push_back( m_glTF.LoadPrimitive( model, primitive ) );
         }
 
         return data.release();
     }
 
-    MeshData ModelLoader::LoadPrimitive( const tinygltf::Model& model, const tinygltf::Primitive& primitive )
+    ModelDataLoad ModelLoader::LoadObj( const fs::IFileSystem* fileSystem,
+                                        const fs::ByteBuffer& buffer,
+                                        const fs::Path& srcPath,
+                                        const Asset* asset,
+                                        std::unique_ptr<ModelData> data )
     {
-        MeshData mesh;
-
-        const auto* positions = m_glTF.GetAccessor( model, primitive, "POSITION" );
-        const auto* normals = m_glTF.GetAccessor( model, primitive, "NORMAL" );
-        const auto* tangents = m_glTF.GetAccessor( model, primitive, "TANGENT" );
-        const auto* uvs = m_glTF.GetAccessor( model, primitive, "TEXCOORD_0" );
-        const auto* colors = m_glTF.GetAccessor( model, primitive, "COLOR_0" );
-
-        if ( !positions )
-            return mesh;
-
-        mesh.Vertices.resize( positions->count );
-
-        for ( std::size_t i = 0; i < positions->count; ++i )
+        const auto invalidData = [&]( const std::string& reason )
         {
-            auto& vertex = mesh.Vertices[ i ];
+            return std::unexpected(
+                AssetError{
+                    AssetErrorCode::INVALID_DATA,
+                    std::format( "Failed to load OBJ model: {}\n{}", srcPath.string(), reason ),
+                    asset->Path
+                }
+            );
+        };
 
-            vertex.Position = m_glTF.ReadAttribute<glm::vec3>(
-                model, *positions, i );
+        tinyobj::attrib_t attrib;
+        std::vector<tinyobj::shape_t> shapes;
+        std::vector<tinyobj::material_t> materials;
 
-            vertex.Normal = normals
-                                ? m_glTF.ReadAttribute<glm::vec3>( model, *normals, i )
-                                : glm::vec3( 0.0f );
+        std::string err, warn;
 
-            vertex.UV = uvs
-                            ? m_glTF.ReadAttribute<glm::vec2>( model, *uvs, i )
-                            : glm::vec2( 0.0f );
+        std::ispanstream stream( std::span( reinterpret_cast<const char*>(buffer.data()), buffer.size() ) );
+        tinyobj::MaterialFileReader mtlReader( fileSystem->Absolute( srcPath ).parent_path().string() );
 
-            vertex.Color = glm::vec4( 1.0f );
-            vertex.Tangent = glm::vec3( 0.0f );
-            vertex.Bitangent = glm::vec3( 0.0f );
+        if ( !tinyobj::LoadObj( &attrib, &shapes, &materials, &warn, &err, &stream, &mtlReader ) )
+            return invalidData( err );
 
-            if ( colors )
+        if ( !warn.empty() )
+            CMD_WARNING( "OBJ Warning: " + asset->Path.string() + " - " + warn, cmd::ASSETSYSTEM );
+
+        const auto inRange = []( int index, std::size_t count )
+        {
+            return index < static_cast<int>(count);
+        };
+
+        for ( const auto& shape: shapes )
+        {
+            // Shape has only lines or points
+            if ( shape.mesh.indices.empty() )
+                continue;
+
+            MeshData mesh;
+            mesh.Indices.reserve( shape.mesh.indices.size() );
+
+            // OBJ indexes every attribute separately, GPU needs one index per unique combination
+            std::map<std::tuple<int, int, int>, std::uint32_t> uniqueVertices;
+
+            for ( const auto& [ v, n, t ]: shape.mesh.indices )
             {
-                if ( colors->type == TINYGLTF_TYPE_VEC3 )
+                if ( v < 0 || !inRange( v, attrib.vertices.size() / 3 )
+                     || !inRange( n, attrib.normals.size() / 3 )
+                     || !inRange( t, attrib.texcoords.size() / 2 ) )
+                    return invalidData( "Vertex index is out of range" );
+
+                const auto [ it, inserted ] = uniqueVertices.try_emplace(
+                    {v, n, t}, static_cast<std::uint32_t>(mesh.Vertices.size()) );
+
+                if ( inserted )
                 {
-                    vertex.Color = glm::vec4(
-                        m_glTF.ReadAttribute<glm::vec3>( model, *colors, i ),
-                        1.0f );
-                } else
+                    Vertex vertex{};
+                    vertex.Position = glm::make_vec3( &attrib.vertices[ 3 * v ] );
+                    vertex.Color = glm::vec4( glm::make_vec3( &attrib.colors[ 3 * v ] ), 1.0f );
+
+                    if ( n >= 0 )
+                        vertex.Normal = glm::make_vec3( &attrib.normals[ 3 * n ] );
+
+                    // OBJ has V pointing up
+                    if ( t >= 0 )
+                        vertex.UV = {attrib.texcoords[ 2 * t ], 1.0f - attrib.texcoords[ 2 * t + 1 ]};
+
+                    mesh.Vertices.push_back( vertex );
+                }
+
+                mesh.Indices.push_back( it->second );
+            }
+
+            // Normals are optional in OBJ, build smooth ones where they are missing
+            for ( std::size_t i = 0; i + 2 < mesh.Indices.size(); i += 3 )
+            {
+                const auto& p0 = mesh.Vertices[ mesh.Indices[ i ] ].Position;
+                const auto& p1 = mesh.Vertices[ mesh.Indices[ i + 1 ] ].Position;
+                const auto& p2 = mesh.Vertices[ mesh.Indices[ i + 2 ] ].Position;
+                const auto faceNormal = glm::cross( p1 - p0, p2 - p0 );
+
+                for ( std::size_t j = i; j < i + 3; ++j )
                 {
-                    vertex.Color = m_glTF.ReadAttribute<glm::vec4>(
-                        model, *colors, i );
+                    if ( shape.mesh.indices[ j ].normal_index < 0 )
+                        mesh.Vertices[ mesh.Indices[ j ] ].Normal += faceNormal;
                 }
             }
 
-            if ( tangents )
+            for ( auto& vertex: mesh.Vertices )
             {
-                const auto tangent = m_glTF.ReadAttribute<glm::vec4>(
-                    model, *tangents, i );
-
-                vertex.Tangent = glm::vec3( tangent );
-
-                vertex.Bitangent = glm::cross(
-                                       vertex.Normal, vertex.Tangent ) * tangent.w;
+                const float length = glm::length( vertex.Normal );
+                vertex.Normal = length > 0.0f ? vertex.Normal / length : glm::vec3( 0.0f, 1.0f, 0.0f );
             }
+
+            MeshBuilder::Get().CalculateTangents( mesh.Vertices, mesh.Indices );
+
+            data->Meshes.push_back( std::move( mesh ) );
         }
 
-        if ( primitive.indices >= 0 )
-        {
-            const auto& accessor = model.accessors[ primitive.indices ];
+        if ( data->Meshes.empty() )
+            return invalidData( "Model has no meshes" );
 
-            mesh.Indices.resize( accessor.count );
-
-            for ( std::size_t i = 0; i < accessor.count; ++i )
-            {
-                switch ( accessor.componentType )
-                {
-                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:
-                        mesh.Indices[ i ] = m_glTF.ReadAttribute<std::uint8_t>(
-                            model, accessor, i );
-                        break;
-
-                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT:
-                        mesh.Indices[ i ] = m_glTF.ReadAttribute<std::uint16_t>(
-                            model, accessor, i );
-                        break;
-
-                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT:
-                        mesh.Indices[ i ] = m_glTF.ReadAttribute<std::uint32_t>(
-                            model, accessor, i );
-                        break;
-
-                    default:
-                        throw std::runtime_error( "Invalid index type" );
-                }
-            }
-        } else
-        {
-            mesh.Indices.resize( mesh.Vertices.size() );
-
-            std::iota( mesh.Indices.begin(), mesh.Indices.end(), 0u );
-        }
-
-        if ( !tangents )
-            utils::MeshBuilder::CalculateTangents( mesh.Vertices, mesh.Indices );
-
-        return mesh;
+        return data.release();
     }
 }
