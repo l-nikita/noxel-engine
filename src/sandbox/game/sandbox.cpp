@@ -3,7 +3,6 @@
 #include <glm/gtx/quaternion.hpp>
 
 #include "assetsystem/iassetsystem.hpp"
-#include "assetsystem/materialdata.hpp"
 #include "assetsystem/modeldata.hpp"
 #include "assetsystem/utils/meshbuilder.hpp"
 #include "dbg/debug.hpp"
@@ -14,6 +13,7 @@
 #include "renderer/lighting.hpp"
 #include "renderer/modelrenderer.hpp"
 #include "renderer/rendersystem.hpp"
+#include "renderer/resourcemanager.hpp"
 
 using namespace render;
 
@@ -122,29 +122,23 @@ void Sandbox::SetupBodies()
 //-----------------------------------------------------------------------------
 void Sandbox::SetupModels()
 {
-    const auto loadMaterial = []( const char* path )
-    {
-        const auto id = g_Assets->FindAsset( path, assets::Type::MATERIAL );
-        if ( !id )
-            FATAL_ERROR( std::string( "Sandbox material not found: " ) + path, cmd::ENGINE );
-
-        return std::make_unique<Material>( *g_Assets->LoadData<assets::MaterialData>( *id ) );
-    };
-
     const auto loadMesh = []( const char* path )
     {
         const auto id = g_Assets->FindAsset( path, assets::Type::MODEL );
         if ( !id )
             FATAL_ERROR( std::string( "Sandbox model not found: " ) + path, cmd::ENGINE );
 
-        return std::make_unique<Mesh>( g_Render->GetDevice(),
-                                       g_Assets->LoadData<assets::ModelData>( *id )->Meshes.front() );
+        const auto data = g_Assets->LoadData<assets::ModelData>( *id );
+        if ( !data )
+            FATAL_ERROR( std::string( "Sandbox model is broken: " ) + path, cmd::ENGINE );
+
+        return std::make_unique<Mesh>( g_Render->GetDevice(), data->Meshes.front() );
     };
 
-    m_metal = loadMaterial( "materials/metal/diamond_plate_007d/diamond_plate_007d.nmt" );
-    m_ground = loadMaterial( "materials/ground/ground_048/ground_048.nmt" );
-    m_tile = loadMaterial( "materials/tile/tiles_012/tiles_012.nmt" );
-    m_marble = loadMaterial( "materials/tile/marble_012/marble_012.nmt" );
+    m_metal = g_Resources->GetMaterial( "materials/metal/diamond_plate_007d/diamond_plate_007d.nmt" );
+    m_ground = g_Resources->GetMaterial( "materials/ground/ground_048/ground_048.nmt" );
+    m_tile = g_Resources->GetMaterial( "materials/tile/tiles_012/tiles_012.nmt" );
+    m_marble = g_Resources->GetMaterial( "materials/tile/marble_012/marble_012.nmt" );
 
     m_monkey = loadMesh( "models/monkey_smooth.nmdl" );
     m_teapot = loadMesh( "models/utah_teapot.nmdl" );
@@ -152,7 +146,7 @@ void Sandbox::SetupModels()
     m_floorCube = std::make_unique<Mesh>( g_Render->GetDevice(), MeshBuilder::Get().CreateCube( 8.0f ) );
 
     //-----------------------------------------------------------------------------
-    const auto addModel = []( const std::unique_ptr<Mesh>& mesh, const std::unique_ptr<Material>& material,
+    const auto addModel = []( const std::unique_ptr<Mesh>& mesh, const std::shared_ptr<Material>& material,
                               const glm::vec3& pos, const glm::vec3& scale = glm::vec3( 1.0f ) )
     {
         auto model = std::make_unique<ModelRenderer>( mesh.get(), material.get() );

@@ -282,7 +282,12 @@ namespace assets
         if ( !result )
         {
             const auto& error = result.error();
-            FATAL_ERROR( "Failed to load asset [" + asset->Name + "]:\n" + error.Message, cmd::ASSETSYSTEM );
+            const auto message = "Failed to load asset [" + asset->Path.string() + "]:\n" + error.Message;
+
+            if ( asset->Type == Type::SHADER )
+                FATAL_ERROR( message, cmd::ASSETSYSTEM );
+
+            CMD_ERROR( message, cmd::ASSETSYSTEM );
             return nullptr;
         }
 

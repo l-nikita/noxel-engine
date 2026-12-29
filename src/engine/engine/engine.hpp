@@ -10,6 +10,7 @@
 #include "physics/iphysics.hpp"
 #include "renderer/irenderpipeline.hpp"
 #include "renderer/rendersystem.hpp"
+#include "renderer/resourcemanager.hpp"
 
 //-----------------------------------------------------------------------------
 
@@ -23,6 +24,7 @@ using assets::IAssetSystem;
 using input::IInput;
 using phys::IPhysics;
 using render::RenderSystem;
+using render::ResourceManager;
 using render::IRenderPipeline;
 
 //-----------------------------------------------------------------------------
@@ -83,6 +85,7 @@ private:
     IInput* m_input = nullptr;
     IPhysics* m_physics = nullptr;
     RenderSystem* m_render = nullptr;
+    ResourceManager* m_resources = nullptr;
     IRenderPipeline* m_renderPipeline = nullptr;
     // IGui* m_gui = nullptr;
 

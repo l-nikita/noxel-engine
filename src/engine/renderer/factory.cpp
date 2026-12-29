@@ -202,7 +202,10 @@ namespace render
         auto asset = g_Assets->GetAsset( id );
         auto data = g_Assets->LoadData<assets::TextureData>( asset );
         if ( !data )
-            FATAL_ERROR( "Failed to create texture from invalid data", cmd::RENDERING );
+        {
+            asset = g_Assets->GetAsset( assets::ERROR_TEXTURE_ID );
+            data = g_Assets->LoadData<assets::TextureData>( asset );
+        }
 
         TextureDesc desc;
         desc.Name = asset->Name.c_str();
@@ -228,43 +231,23 @@ namespace render
     {
         std::array<std::unique_ptr<assets::TextureData>, 6> data;
 
-        // check if we have invalid face
+        // All faces must be valid and have the same size, otherwise the whole cube is a placeholder
         bool error = false;
-        for ( std::size_t i = 0; i < 6; i++ )
-            if ( cubeData.Faces[ i ] == assets::ERROR_TEXTURE_ID )
-            {
-                error = true;
-                break;
-            }
-
-        // load textures
-        for ( std::size_t i = 0; i < 6; i++ )
+        for ( std::size_t i = 0; i < 6 && !error; i++ )
         {
-            auto assId = cubeData.Faces[ i ];
-            if ( error )
-                assId = assets::ERROR_TEXTURE_ID;
+            data[ i ] = g_Assets->LoadData<assets::TextureData>( cubeData.Faces[ i ] );
+            error = !data[ i ] || cubeData.Faces[ i ] == assets::ERROR_TEXTURE_ID
+                    || data[ i ]->Width != data[ 0 ]->Width || data[ i ]->Height != data[ 0 ]->Height;
+        }
 
-            data[ i ] = g_Assets->LoadData<assets::TextureData>( assId );
-            assert( data[ i ] );
+        if ( error )
+        {
+            for ( auto& face: data )
+                face = g_Assets->LoadData<assets::TextureData>( assets::ERROR_TEXTURE_ID );
         }
 
         const auto width = data[ 0 ]->Width;
         const auto height = data[ 0 ]->Height;
-
-        if ( !error )
-        {
-            for ( std::size_t i = 0; i < 6; i++ )
-            {
-                if ( data[ i ]->Width != width || data[ i ]->Height != height )
-                {
-                    data[ i ] = g_Assets->LoadData<assets::TextureData>( assets::ERROR_TEXTURE_ID );
-                    error = true;
-
-                    assert( data[ i ] );
-                }
-            }
-        }
-
 
         TextureDesc desc;
         desc.Name = "TextureCube";
@@ -295,8 +278,8 @@ namespace render
         auto asset = g_Assets->GetAsset( matId );
         auto matData = g_Assets->LoadData<assets::MaterialData>( asset );
 
-        assert( matData );
-        assert( matData->IsCubemap );
+        if ( !matData || !matData->IsCubemap )
+            FATAL_ERROR( "Cubemap material is invalid", cmd::RENDERING );
 
         TextureCubeData cubeData = {};
 

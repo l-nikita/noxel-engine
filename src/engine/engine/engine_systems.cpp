@@ -15,6 +15,7 @@ IAssetSystem* g_Assets = nullptr;
 IInput* g_Input = nullptr;
 IPhysics* g_Physics = nullptr;
 RenderSystem* g_Render = nullptr;
+ResourceManager* g_Resources = nullptr;
 IRenderPipeline* g_RenderPipeline = nullptr;
 IGui* g_Gui = nullptr;
 
@@ -28,13 +29,14 @@ void Engine::InitializeSystems()
         FATAL_ERROR( "SDL_GetBasePath Error: " + std::string(SDL_GetError()), cmd::ENGINE );
 
     const auto exeDir = std::filesystem::path( reinterpret_cast<const char8_t*>(basePath) ).parent_path();
-    const auto rootDir = exeDir.parent_path().parent_path();
+    const auto rootDir = m_args.RootDir.empty() ? exeDir.parent_path().parent_path() : m_args.RootDir;
 
     g_FileSystem = m_fileSystem = new fs::FileSystem( {rootDir / m_args.AppName, rootDir / "core"} );
     g_Assets = m_assetSystem = new assets::AssetSystem();
     g_Input = m_input = new input::Input();
     g_Physics = m_physics = new phys::JoltPhysics();
     g_Render = m_render = new render::RenderSystem( GetPrimaryWindow() );
+    g_Resources = m_resources = new render::ResourceManager();
     g_RenderPipeline = m_renderPipeline = new render::deferred::DeferredRenderPipeline( m_render );
 
     m_systems.append_range( std::initializer_list<ISystem*>{
@@ -43,6 +45,7 @@ void Engine::InitializeSystems()
         m_input,
         m_physics,
         m_render,
+        m_resources,
         m_renderPipeline,
     } );
 
@@ -93,5 +96,6 @@ void Engine::ShutdownSystems()
     g_Input = m_input = nullptr;
     g_Physics = m_physics = nullptr;
     g_Render = m_render = nullptr;
+    g_Resources = m_resources = nullptr;
     g_RenderPipeline = m_renderPipeline = nullptr;
 }

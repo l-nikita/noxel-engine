@@ -3,7 +3,7 @@
 
 #include <ranges>
 
-#include "renderer/factory.hpp"
+#include "renderer/resourcemanager.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "assetsystem/shaderdata.hpp"
 
@@ -20,11 +20,9 @@ namespace render
         auto shaderData = g_Assets->LoadData<assets::ShaderData>( m_shaderId );
         assert( shaderData );
 
-        auto factory = g_Render->GetFactory();
-
-        const auto createError = [this, factory]( const std::string& paramName )
+        const auto createError = [this]( const std::string& paramName )
         {
-            m_textures[ paramName ] = factory->CreateTexture( assets::ERROR_TEXTURE_ID );
+            m_textures[ paramName ] = g_Resources->GetTexture( assets::ERROR_TEXTURE_ID, false );
         };
 
         for ( const auto& [ paramName, shaderParam ]: shaderData->Textures )
@@ -49,7 +47,7 @@ namespace render
                     continue;
                 }
 
-                m_textures[ paramName ] = factory->CreateTexture( *id, shaderParam.Srgb );
+                m_textures[ paramName ] = g_Resources->GetTexture( *id, shaderParam.Srgb );
                 continue;
             }
 

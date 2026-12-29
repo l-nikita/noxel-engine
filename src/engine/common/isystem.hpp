@@ -15,6 +15,7 @@ enum class SysId
     INPUT,
     PHYSICS,
     RENDER,
+    RESOURCES,
     RENDER_PIPELINE,
     GUI
 };

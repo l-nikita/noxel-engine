@@ -27,7 +27,7 @@ namespace render
         return m_indexBuffer;
     }
 
-    std::uint32_t Mesh::GetIndexCount() const
+    std::size_t Mesh::GetIndexCount() const
     {
         return m_indexCount;
     }

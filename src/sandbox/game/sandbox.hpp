@@ -38,10 +38,10 @@ private:
     std::unique_ptr<render::Mesh> m_monkey;
     std::unique_ptr<render::Mesh> m_teapot;
 
-    std::unique_ptr<render::Material> m_metal;
-    std::unique_ptr<render::Material> m_ground;
-    std::unique_ptr<render::Material> m_tile;
-    std::unique_ptr<render::Material> m_marble;
+    std::shared_ptr<render::Material> m_metal;
+    std::shared_ptr<render::Material> m_ground;
+    std::shared_ptr<render::Material> m_tile;
+    std::shared_ptr<render::Material> m_marble;
 
     // Owned by the render pipeline
     render::ModelRenderer* m_orbitModel = nullptr;

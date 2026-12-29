@@ -22,12 +22,6 @@ namespace render::deferred::passes
     }
 
     //-----------------------------------------------------------------------------
-    GeometryPass::~GeometryPass()
-    {
-        m_bindings.clear();
-    }
-
-    //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
     void GeometryPass::Setup()
@@ -219,10 +213,10 @@ namespace render::deferred::passes
     //-----------------------------------------------------------------------------
     IShaderResourceBinding* GeometryPass::GetGeometryBinding( const Material& material )
     {
-        if ( const auto it = m_bindings.find( &material ); it != m_bindings.end() )
-            return it->second;
+        auto& binding = material.m_GeometryBinding;
+        if ( binding )
+            return binding;
 
-        RefCntAutoPtr<IShaderResourceBinding> binding;
         m_PSO->CreateShaderResourceBinding( &binding, true );
         if ( !binding )
             FATAL_ERROR( "Failed to create GeometryPass material binding", cmd::RENDERING );
@@ -255,7 +249,6 @@ namespace render::deferred::passes
             var->Set( tex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE ) );
         }
 
-        auto [ it, inserted ] = m_bindings.emplace( &material, std::move( binding ) );
-        return it->second;
+        return binding;
     }
 }

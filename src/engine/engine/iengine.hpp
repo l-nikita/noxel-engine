@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -26,6 +27,7 @@ class Window;
 struct EngineArgs
 {
     std::string AppName;
+    std::filesystem::path RootDir = {};
 };
 
 //-----------------------------------------------------------------------------

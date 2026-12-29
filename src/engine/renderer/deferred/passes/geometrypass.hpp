@@ -1,7 +1,5 @@
 #pragma once
 
-#include <unordered_map>
-
 #include "assetsystem/shaderdata.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/material.hpp"
@@ -29,7 +27,6 @@ namespace render::deferred::passes
     {
     public:
         explicit GeometryPass( const DeferredPassContext& ctx );
-        ~GeometryPass();
 
         void Setup();
         void Render( const GeometryPassContext& ctx );
@@ -51,7 +48,5 @@ namespace render::deferred::passes
         Diligent::RefCntAutoPtr<IBuffer> m_transformCB;
         Diligent::RefCntAutoPtr<IBuffer> m_tintCB;
         Diligent::RefCntAutoPtr<IBuffer> m_matFactorsCB;
-
-        std::unordered_map<const Material*, Diligent::RefCntAutoPtr<IShaderResourceBinding>> m_bindings;
     };
 }

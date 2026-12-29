@@ -1,0 +1,13 @@
+{
+    "shader": "geometrypass.nshader",
+    "parameters": {
+        "textures": {
+            "color": "broken.png",
+            "normal": 1.0,
+            "rough": 1.0,
+            "metal": 0.0,
+            "ao": 1.0,
+            "height": 0.0
+        }
+    }
+}
