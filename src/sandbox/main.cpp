@@ -10,7 +10,7 @@ int main()
     (void)mi_version();
 
     g_Engine = new Engine();
-    g_Engine->Initialize( EngineArgs{"sandbox"} );
+    g_Engine->Initialize( EngineArgs{"sandbox", "Sandbox"} );
     g_Engine->Run( std::make_unique<Sandbox>() );
 
     delete g_Engine;

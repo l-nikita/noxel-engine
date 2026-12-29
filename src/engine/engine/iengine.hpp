@@ -27,6 +27,7 @@ class Window;
 struct EngineArgs
 {
     std::string AppName;
+    std::string AppTitle;
     std::filesystem::path RootDir = {};
 };
 

@@ -1,0 +1,6 @@
+{
+    "source": "two_slots.obj",
+    "materials": {
+        "default": "broken_texture.nmt"
+    }
+}

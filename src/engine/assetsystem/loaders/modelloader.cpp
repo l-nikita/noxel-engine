@@ -36,6 +36,7 @@ namespace assets::loaders
 
         // 1. Find model
         data->SourcePath = json.value( "source", "" );
+        data->Materials = json.value( "materials", decltype( data->Materials ){} );
 
         auto findMeshResult = g_Assets->FindAsset( data->SourcePath, Type::MESH );
         if ( !findMeshResult )
@@ -120,14 +121,25 @@ namespace assets::loaders
         if ( !err.empty() )
             CMD_ERROR( "glTF Error: " + asset->Path.string() + " - " + err, cmd::ASSETSYSTEM );
 
-        if ( model.meshes.empty() )
-            return invalidData( "Model has no meshes" );
-
         for ( const auto& mesh: model.meshes )
         {
             for ( const auto& primitive: mesh.primitives )
-                data->Meshes.push_back( m_glTF.LoadPrimitive( model, primitive ) );
+            {
+                auto meshData = m_glTF.LoadPrimitive( model, primitive );
+
+                // Primitive has no positions, there is nothing to draw
+                if ( meshData.Indices.empty() )
+                    continue;
+
+                if ( primitive.material >= 0 && primitive.material < static_cast<int>(model.materials.size()) )
+                    meshData.Slot = model.materials[ primitive.material ].name;
+
+                data->Meshes.push_back( std::move( meshData ) );
+            }
         }
+
+        if ( data->Meshes.empty() )
+            return invalidData( "Model has no meshes" );
 
         return data.release();
     }
@@ -169,19 +181,32 @@ namespace assets::loaders
             return index < static_cast<int>(count);
         };
 
+        // Every material of a shape becomes a separate mesh
+        std::vector<std::pair<int, std::vector<tinyobj::index_t>>> parts;
+
         for ( const auto& shape: shapes )
         {
-            // Shape has only lines or points
-            if ( shape.mesh.indices.empty() )
-                continue;
+            std::map<int, std::vector<tinyobj::index_t>> byMaterial;
 
+            // Faces are triangulated by the loader
+            for ( std::size_t i = 0; i < shape.mesh.indices.size(); ++i )
+                byMaterial[ shape.mesh.material_ids[ i / 3 ] ].push_back( shape.mesh.indices[ i ] );
+
+            parts.append_range( byMaterial );
+        }
+
+        for ( const auto& [ materialId, indices ]: parts )
+        {
             MeshData mesh;
-            mesh.Indices.reserve( shape.mesh.indices.size() );
+            mesh.Indices.reserve( indices.size() );
+
+            if ( materialId >= 0 )
+                mesh.Slot = materials[ materialId ].name;
 
             // OBJ indexes every attribute separately, GPU needs one index per unique combination
             std::map<std::tuple<int, int, int>, std::uint32_t> uniqueVertices;
 
-            for ( const auto& [ v, n, t ]: shape.mesh.indices )
+            for ( const auto& [ v, n, t ]: indices )
             {
                 if ( v < 0 || !inRange( v, attrib.vertices.size() / 3 )
                      || !inRange( n, attrib.normals.size() / 3 )
@@ -220,7 +245,7 @@ namespace assets::loaders
 
                 for ( std::size_t j = i; j < i + 3; ++j )
                 {
-                    if ( shape.mesh.indices[ j ].normal_index < 0 )
+                    if ( indices[ j ].normal_index < 0 )
                         mesh.Vertices[ mesh.Indices[ j ] ].Normal += faceNormal;
                 }
             }

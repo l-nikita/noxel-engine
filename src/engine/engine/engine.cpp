@@ -121,6 +121,6 @@ GraphicsAPI Engine::GetGraphicsAPI()
 //-----------------------------------------------------------------------------
 void Engine::SetupWindow()
 {
-    m_windows.push_back( std::make_unique<Window>( ENGINE_NAME, 1280, 720 ) );
+    m_windows.push_back( std::make_unique<Window>( m_args.AppTitle, 1280, 720 ) );
     m_primaryWindow = m_windows.back().get();
 }

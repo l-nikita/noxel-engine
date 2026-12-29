@@ -1,0 +1,7 @@
+{
+    "source": "two_slots.gltf",
+    "materials": {
+        "default": "good.nmt",
+        "wall": "twin.nmt"
+    }
+}

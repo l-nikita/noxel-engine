@@ -6,6 +6,7 @@
 
 #include "assetsystem/asset.hpp"
 #include "renderer/material.hpp"
+#include "renderer/model.hpp"
 #include "renderer/rendersystem.hpp"
 
 namespace render
@@ -23,14 +24,18 @@ namespace render
         void Shutdown() override;
 
         // Never returns nullptr
+        std::shared_ptr<Model> GetModel( const fs::Path& path );
         std::shared_ptr<Material> GetMaterial( const fs::Path& path );
+        std::shared_ptr<Material> GetErrorMaterial() const;
         Diligent::RefCntAutoPtr<ITexture> GetTexture( const assets::Id& id, bool srgb );
 
         void FreeUnused();
 
     private:
         std::shared_ptr<Material> m_errorMaterial;
+        std::shared_ptr<Model> m_errorModel;
 
+        std::unordered_map<assets::Id, std::shared_ptr<Model>> m_models;
         std::unordered_map<assets::Id, std::shared_ptr<Material>> m_materials;
         std::map<std::pair<assets::Id, bool>, Diligent::RefCntAutoPtr<ITexture>> m_textures;
     };

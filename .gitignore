@@ -60,3 +60,4 @@ build/
 /game/bin/
 
 !/game/**/*.obj
+!/src/tests/assets/*.obj
