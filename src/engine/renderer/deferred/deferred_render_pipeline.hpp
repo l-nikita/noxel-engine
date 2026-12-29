@@ -74,8 +74,11 @@ namespace render::deferred
         std::unique_ptr<Mesh> m_testMesh;
         std::unique_ptr<Mesh> m_testMesh2;
         std::unique_ptr<Mesh> m_testMeshMonkey;
+        std::unique_ptr<Mesh> m_testMeshTeapot;
         std::unique_ptr<Material> m_testMetal;
         std::unique_ptr<Material> m_testGround;
+        std::unique_ptr<Material> m_testTile;
+        std::unique_ptr<Material> m_testMarble;
         std::vector<std::unique_ptr<ModelRenderer>> m_models;
 
         lighting::Light* m_light1 = nullptr;

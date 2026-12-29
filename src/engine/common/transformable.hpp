@@ -60,9 +60,21 @@ public:
         return static_cast<T &>(*this);
     }
 
+    T& SetScale( float scale )
+    {
+        m_Transform.Scale = glm::vec3( scale, scale, scale );
+        return static_cast<T &>(*this);
+    }
+
     T& LookAt( const glm::vec3& target, const glm::vec3& up = TRANSFORM_UP )
     {
         m_Transform.LookAt( target, up );
+        return static_cast<T &>(*this);
+    }
+
+    T& RotateAround( const glm::vec3& pivot, float angle, const glm::vec3& offset, const glm::vec3& axis )
+    {
+        m_Transform.RotateAround( pivot, angle, offset, axis );
         return static_cast<T &>(*this);
     }
 

@@ -5,6 +5,7 @@
 
 #include "assetsystem/materialdata.hpp"
 #include "renderer/rendersystem.hpp"
+#include "renderer/shader_cbuffers.hpp"
 
 namespace render
 {
@@ -24,11 +25,17 @@ namespace render
         const assets::Id& GetShaderId() const;
 
         const assets::MaterialParameters& GetParameters() const;
+        const CBMaterialFactors& GetFactors() const;
+
+    private:
+        CBMaterialFactors BuildMaterialFactors();
 
     private:
         assets::Id m_shaderId;
 
         assets::MaterialParameters m_texturesParams;
         std::unordered_map<std::string, Diligent::RefCntAutoPtr<ITexture>> m_textures;
+
+        CBMaterialFactors m_factors;
     };
 }

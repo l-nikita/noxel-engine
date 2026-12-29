@@ -206,75 +206,14 @@ namespace render::deferred::passes
     //-----------------------------------------------------------------------------
     void GeometryPass::ApplyMaterialParameters( const Material& material )
     {
-        auto context = m_render->GetContext();
-        CBMaterialFactors factors{};
-
-        if ( material.GetTexture( "color" ) )
-            factors.TextureMask |= MATERIAL_HAS_COLOR_MAP;
-
-        if ( material.GetTexture( "normal" ) )
-            factors.TextureMask |= MATERIAL_HAS_NORMAL_MAP;
-
-        if ( material.GetTexture( "rough" ) )
-            factors.TextureMask |= MATERIAL_HAS_ROUGH_MAP;
-
-        if ( material.GetTexture( "metal" ) )
-            factors.TextureMask |= MATERIAL_HAS_METAL_MAP;
-
-        if ( material.GetTexture( "ao" ) )
-            factors.TextureMask |= MATERIAL_HAS_AO_MAP;
-
-        if ( material.GetTexture( "height" ) )
-            factors.TextureMask |= MATERIAL_HAS_HEIGHT_MAP;
-
-        for ( const auto& [ paramName, paramValue ]: material.GetParameters() )
-        {
-            const auto getFactor = [&]() -> std::optional<float>
-            {
-                if ( const auto value = std::get_if<float>( &paramValue ) )
-                    return *value;
-
-                if ( const auto value = std::get_if<int>( &paramValue ) )
-                    return static_cast<float>(*value);
-
-                return std::nullopt;
-            };
-
-            if ( paramName == "color" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.ColorFactor = glm::vec4( *value );
-            } else if ( paramName == "normal" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.NormalFactor = *value;
-            } else if ( paramName == "rough" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.RoughFactor = *value;
-            } else if ( paramName == "metal" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.MetalFactor = *value;
-            } else if ( paramName == "ao" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.AOFactor = *value;
-            } else if ( paramName == "height" )
-            {
-                if ( const auto value = getFactor() )
-                    factors.HeightFactor = *value;
-            }
-        }
-
         MapHelper<CBMaterialFactors> mappedFactors{
-            context,
+            m_render->GetContext(),
             m_matFactorsCB,
             MAP_WRITE,
             MAP_FLAG_DISCARD
         };
 
-        *mappedFactors = factors;
+        *mappedFactors = material.GetFactors();
     }
 
     //-----------------------------------------------------------------------------

@@ -1,0 +1,13 @@
+{
+    "shader": "geometrypass.nshader",
+    "parameters": {
+        "textures": {
+            "color": "tiles_012_color.jpg",
+            "normal": "tiles_012_normal.jpg",
+            "rough": "tiles_012_rough.jpg",
+            "metal": 0.0,
+            "ao": 1.0,
+            "height": "tiles_012_height.jpg"
+        }
+    }
+}

@@ -94,6 +94,11 @@ struct Transform
         Rotation = glm::normalize( glm::quatLookAtLH( dir, up ) );
     }
 
+    void RotateAround( const glm::vec3& pivot, float angle, const glm::vec3& offset, const glm::vec3& axis )
+    {
+        Position = pivot + glm::angleAxis( glm::radians( angle ), axis ) * offset;
+    }
+
     Transform WithPosition( const glm::vec3& pos ) const
     {
         return {pos, Rotation, Scale};

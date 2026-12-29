@@ -1,0 +1,13 @@
+{
+    "shader": "geometrypass.nshader",
+    "parameters": {
+        "textures": {
+            "color": "marble_012_color.jpg",
+            "normal": "marble_012_normal.jpg",
+            "rough": "marble_012_rough.jpg",
+            "metal": 0.0,
+            "ao": 1.0,
+            "height": "marble_012_height.jpg"
+        }
+    }
+}

@@ -195,6 +195,12 @@ namespace render::deferred
         if ( g_Player )
             g_Player->m_Flashlight = m_flashlight;
 
+        glm::vec3 pivot( -10.0f, -2.0f, 5.0f );
+
+        m_light4->RotateAround( pivot, totalTime * 40.0f, glm::vec3( 4.0f, 3.0f, 0.0f ),
+                                glm::vec3( 0.0f, 1.0f, 0.0f ) );
+        m_light4->LookAt( pivot );
+
         //m_light2->SetPosition(camTransform.Position + camTransform.Right() * 2.0f);
         //m_light2->SetRotation(camTransform.Rotation);
     }
@@ -235,26 +241,42 @@ namespace render::deferred
                                                   assets::Type::MATERIAL );
         const auto groundId = g_Assets->FindAsset( "materials/ground/ground_048/ground_048.nmt",
                                                    assets::Type::MATERIAL );
-        const auto monkeyId = g_Assets->FindAsset( "models/monkey.nmdl", assets::Type::MODEL );
-        if ( !metalId || !groundId || !monkeyId )
+        const auto tileId = g_Assets->FindAsset( "materials/tile/tiles_012/tiles_012.nmt",
+                                                 assets::Type::MATERIAL );
+        const auto marbleId = g_Assets->FindAsset( "materials/tile/marble_012/marble_012.nmt",
+                                                   assets::Type::MATERIAL );
+
+        const auto monkeyId = g_Assets->FindAsset( "models/monkey_smooth.nmdl", assets::Type::MODEL );
+        const auto teapotId = g_Assets->FindAsset( "models/utah_teapot.nmdl", assets::Type::MODEL );
+
+        if ( !metalId || !groundId || !monkeyId || !teapotId || !tileId || !marbleId )
             FATAL_ERROR( "Test assets not found", cmd::RENDERING );
 
         auto metalData = g_Assets->LoadData<assets::MaterialData>( *metalId );
         auto dirtData = g_Assets->LoadData<assets::MaterialData>( *groundId );
+        auto tileData = g_Assets->LoadData<assets::MaterialData>( *tileId );
+        auto marbleData = g_Assets->LoadData<assets::MaterialData>( *marbleId );
         auto monkeyData = g_Assets->LoadData<assets::ModelData>( *monkeyId );
+        auto teapotData = g_Assets->LoadData<assets::ModelData>( *teapotId );
 
         m_testMesh = std::make_unique<Mesh>( m_render->GetDevice(), MeshBuilder::Get().CreateCube() );
-        m_testMesh2 = std::make_unique<Mesh>( m_render->GetDevice(), MeshBuilder::Get().CreateCube( 4.0f ) );
+        m_testMesh2 = std::make_unique<Mesh>( m_render->GetDevice(), MeshBuilder::Get().CreateCube( 8.0f ) );
 
         auto mesh = monkeyData->Meshes.front();
         m_testMeshMonkey = std::make_unique<Mesh>( m_render->GetDevice(), mesh );
 
+        auto mesh2 = teapotData->Meshes.front();
+        m_testMeshTeapot = std::make_unique<Mesh>( m_render->GetDevice(), mesh2 );
+
         m_testMetal = std::make_unique<Material>( *metalData );
         m_testGround = std::make_unique<Material>( *dirtData );
+        m_testTile = std::make_unique<Material>( *tileData );
+        m_testMarble = std::make_unique<Material>( *marbleData );
 
         //-----------------------------------------------------------------------------
-        auto model = std::make_unique<ModelRenderer>( m_testMeshMonkey.get(), m_testGround.get() );
+        auto model = std::make_unique<ModelRenderer>( m_testMeshTeapot.get(), m_testMarble.get() );
         model->SetPosition( glm::vec3( -10.0f, -2.0f, 5.0f ) );
+        model->SetScale( 0.5f );
         AddModel( std::move( model ) );
 
         auto model2 = std::make_unique<ModelRenderer>( m_testMesh.get(), m_testMetal.get() );
@@ -275,7 +297,7 @@ namespace render::deferred
 
         AddModel( std::move( model5 ) );
 
-        auto floor = std::make_unique<ModelRenderer>( m_testMesh2.get(), m_testGround.get() );
+        auto floor = std::make_unique<ModelRenderer>( m_testMesh2.get(), m_testTile.get() );
         floor->m_Transform.Position = glm::vec3( 0, -5, 0 );
         floor->m_Transform.Scale = glm::vec3( 20, 1, 20 );
         AddModel( std::move( floor ) );
@@ -317,9 +339,7 @@ namespace render::deferred
                 .SetPosition( glm::vec3( -10.0f, 4.0f, 9.0f ) )
                 .SetRadius( 20.0f )
                 .SetInnerCutoff( 0.0f )
-                .SetOuterCutoff( 30.0f );
-
-        m_light4->LookAt( glm::vec3( -10.0f, -2.0f, 5.0f ) );
+                .SetOuterCutoff( 60.0f );
 
         /*
         const glm::vec3 sunDirection = glm::normalize( glm::vec3( -0.35f, -1.0f, 0.25f ) );

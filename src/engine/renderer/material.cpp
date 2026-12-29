@@ -55,6 +55,8 @@ namespace render
 
             m_textures.erase( paramName );
         }
+
+        m_factors = BuildMaterialFactors();
     }
 
     ITexture* Material::GetTexture( const std::string& name ) const
@@ -71,5 +73,75 @@ namespace render
     const assets::MaterialParameters& Material::GetParameters() const
     {
         return m_texturesParams;
+    }
+
+    const CBMaterialFactors& Material::GetFactors() const
+    {
+        return m_factors;
+    }
+
+    CBMaterialFactors Material::BuildMaterialFactors()
+    {
+        CBMaterialFactors factors{};
+
+        if ( GetTexture( "color" ) )
+            factors.TextureMask |= MATERIAL_HAS_COLOR_MAP;
+
+        if ( GetTexture( "normal" ) )
+            factors.TextureMask |= MATERIAL_HAS_NORMAL_MAP;
+
+        if ( GetTexture( "rough" ) )
+            factors.TextureMask |= MATERIAL_HAS_ROUGH_MAP;
+
+        if ( GetTexture( "metal" ) )
+            factors.TextureMask |= MATERIAL_HAS_METAL_MAP;
+
+        if ( GetTexture( "ao" ) )
+            factors.TextureMask |= MATERIAL_HAS_AO_MAP;
+
+        if ( GetTexture( "height" ) )
+            factors.TextureMask |= MATERIAL_HAS_HEIGHT_MAP;
+
+        for ( const auto& [ paramName, paramValue ]: GetParameters() )
+        {
+            const auto getFactor = [&]() -> std::optional<float>
+            {
+                if ( const auto value = std::get_if<float>( &paramValue ) )
+                    return *value;
+
+                if ( const auto value = std::get_if<int>( &paramValue ) )
+                    return static_cast<float>(*value);
+
+                return std::nullopt;
+            };
+
+            if ( paramName == "color" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.ColorFactor = glm::vec4( *value );
+            } else if ( paramName == "normal" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.NormalFactor = *value;
+            } else if ( paramName == "rough" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.RoughFactor = *value;
+            } else if ( paramName == "metal" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.MetalFactor = *value;
+            } else if ( paramName == "ao" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.AOFactor = *value;
+            } else if ( paramName == "height" )
+            {
+                if ( const auto value = getFactor() )
+                    factors.HeightFactor = *value;
+            }
+        }
+
+        return factors;
     }
 }
