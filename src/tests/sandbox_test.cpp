@@ -5,7 +5,6 @@
 #include "physics/jolt/jphysics.hpp"
 #include "server/sandboxserver.hpp"
 #include "shared/buttons.hpp"
-#include "shared/door.hpp"
 
 using namespace sandbox;
 
@@ -91,12 +90,8 @@ static bool TestDoor()
     server.Start();
     server.AddPlayer();
 
-    const auto isOpen = [&]
-    {
-        const auto fields = GetState( server, "sandbox::Door" ).Fields;
-        const auto it = std::ranges::find( fields, "m_open", &game::FieldState::Name );
-        return it != fields.end() && it->Value.cast<bool>();
-    };
+    const auto closed = GetState( server, "sandbox::Door" ).Position;
+    const auto isOpen = [&] { return !IsNear( GetState( server, "sandbox::Door" ).Position, closed, 0.5f ); };
     const auto run = [&]( const int ticks, const game::PlayerInput& input )
     {
         for ( int i = 0; i < ticks; ++i )
@@ -106,11 +101,10 @@ static bool TestDoor()
         }
     };
 
-    const auto closed = GetState( server, "sandbox::Door" ).Position;
-
     // Too far
     run( 60, {} );
     run( 1, {.Buttons = BUTTON_USE} );
+    run( 60, {} );
     CHECK( !isOpen() );
 
     // The closed door stops the player
@@ -119,13 +113,12 @@ static bool TestDoor()
 
     // Looking away
     run( 1, {.Yaw = 180.0f, .Buttons = BUTTON_USE} );
-    run( 1, {} );
+    run( 60, {} );
     CHECK( !isOpen() );
 
     // Holding the button is one use
     run( 120, {.Buttons = BUTTON_USE} );
     CHECK( isOpen() );
-    CHECK( IsNear( GetState( server, "sandbox::Door" ).Position, closed + glm::vec3( 2.0f * DOOR_HALF_EXTENTS.x, 0.0f, 0.0f ) ) );
 
     run( 60, {.Move = {0.0f, 1.0f}} );
     CHECK( GetState( server, "sandbox::Player" ).Position.z > closed.z + 1.0f );

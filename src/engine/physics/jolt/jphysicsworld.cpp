@@ -112,8 +112,16 @@ namespace phys
 
     void JPhysicsWorld::SetTransform( const BodyId body, const glm::vec3& position, const glm::quat& rotation )
     {
-        m_system.GetBodyInterface().SetPositionAndRotation(
-            ToJolt( body ), utils::JPH_Vec3_GLM( position ), utils::JPH_Quat_GLM( glm::normalize( rotation ) ),
+        auto& bodies = m_system.GetBodyInterface();
+        const auto id = ToJolt( body );
+
+        // Wake up everything that was lying on it, or it will hang in the air
+        auto bounds = bodies.GetTransformedShape( id ).GetWorldSpaceBounds();
+        bounds.ExpandBy( Vec3::sReplicate( 0.1f ) );
+        bodies.ActivateBodiesInAABox( bounds, {}, {} );
+
+        bodies.SetPositionAndRotation(
+            id, utils::JPH_Vec3_GLM( position ), utils::JPH_Quat_GLM( glm::normalize( rotation ) ),
             EActivation::Activate );
     }
 

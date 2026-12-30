@@ -6,7 +6,8 @@
 namespace game
 {
     //-----------------------------------------------------------------------------
-    // Physical body of an entity.
+    // Purpose: Physical body of an entity. Follows the entity when somebody moves it,
+    //          dynamic bodies move the entity back.
     // NOTE: The entity scale does not change the shape.
     //-----------------------------------------------------------------------------
     class BodyComponent final : public Component
@@ -29,5 +30,9 @@ namespace game
     private:
         phys::BodyDesc m_desc;
         phys::BodyId m_body;
+
+        // Where the body is, to notice that the entity was moved
+        glm::vec3 m_bodyPosition = {};
+        glm::quat m_bodyRotation = glm::identity<glm::quat>();
     };
 }

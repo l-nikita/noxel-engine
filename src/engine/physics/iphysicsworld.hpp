@@ -46,7 +46,7 @@ namespace phys
         virtual glm::vec3 GetPosition( BodyId body ) const = 0;
         virtual glm::quat GetRotation( BodyId body ) const = 0;
 
-        // Teleports the body
+        // Teleports the body, keeps its velocity
         virtual void SetTransform( BodyId body, const glm::vec3& position, const glm::quat& rotation ) = 0;
 
         // Moves a kinematic body so that it arrives after the next update and pushes others on the way

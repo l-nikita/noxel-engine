@@ -145,6 +145,61 @@ static bool TestBodyComponent()
     return true;
 }
 
+// Moving the entity is enough, whatever the body type is
+static bool TestEntityMovesBody()
+{
+    game::Scene scene;
+    auto& physics = scene.GetPhysics();
+
+    const auto create = [&scene]( const phys::BodyType type, const glm::vec3& pos, const glm::vec3& halfExtents )
+        -> game::Entity&
+    {
+        auto& entity = scene.CreateEntity<game::Entity>();
+        entity.SetPosition( pos );
+        entity.AddComponent<game::BodyComponent>( phys::BodyDesc{.Shape = phys::BoxShape{halfExtents}, .Type = type} );
+        entity.Spawn();
+        return entity;
+    };
+    const auto run = [&scene]( const int ticks )
+    {
+        for ( int i = 0; i < ticks; ++i )
+            scene.FixedUpdate( STEP );
+    };
+    const auto getBody = []( game::Entity& entity ) { return entity.GetComponent<game::BodyComponent>()->GetBody(); };
+
+    auto& floor = create( phys::BodyType::STATIC, {0.0f, 0.0f, 0.0f}, {5.0f, 0.5f, 5.0f} );
+    auto& crate = create( phys::BodyType::DYNAMIC, {0.0f, 1.0f, 0.0f}, glm::vec3( 0.5f ) );
+
+    // Long enough to fall asleep
+    run( 180 );
+    CHECK( IsNear( crate.GetPosition(), {0.0f, 1.0f, 0.0f} ) );
+
+    // Dynamic: goes to the new place and falls from there
+    crate.SetPosition( {3.0f, 5.0f, 0.0f} );
+    run( 1 );
+    CHECK( IsNear( crate.GetPosition(), {3.0f, 5.0f, 0.0f} ) );
+    CHECK( IsNear( physics.GetPosition( getBody( crate ) ), crate.GetPosition() ) );
+    run( 180 );
+    CHECK( IsNear( crate.GetPosition(), {3.0f, 1.0f, 0.0f} ) );
+
+    // Only rotated
+    crate.SetRotation( glm::angleAxis( glm::radians( 90.0f ), TRANSFORM_UP ) );
+    run( 1 );
+    CHECK( std::abs( glm::dot( physics.GetRotation( getBody( crate ) ),
+                               glm::angleAxis( glm::radians( 90.0f ), TRANSFORM_UP ) ) ) > 0.999f );
+    run( 180 );
+
+    // Static: the body follows, the crate that slept on it falls
+    floor.SetPosition( {0.0f, -10.0f, 0.0f} );
+    run( 30 );
+    CHECK( physics.GetPosition( getBody( floor ) ) == floor.GetPosition() );
+    CHECK( crate.GetPosition().y < 0.5f );
+    run( 180 );
+    CHECK( IsNear( crate.GetPosition(), {3.0f, -9.0f, 0.0f} ) );
+
+    return true;
+}
+
 static bool TestCharacter()
 {
     game::Scene scene;
@@ -190,7 +245,7 @@ int main()
     if ( !physics.Initialize() )
         return EXIT_FAILURE;
 
-    const bool passed = TestWorlds() && TestBodies() && TestBodyComponent() && TestCharacter();
+    const bool passed = TestWorlds() && TestBodies() && TestBodyComponent() && TestEntityMovesBody() && TestCharacter();
 
     physics.Shutdown();
     g_Physics = nullptr;
