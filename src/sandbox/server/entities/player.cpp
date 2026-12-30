@@ -43,7 +43,7 @@ namespace sandbox
     {
         static_assert( CHARACTER_HEIGHT > 2.0f * CHARACTER_RADIUS );
 
-        SetScale( glm::vec3( CHARACTER_RADIUS, 1.0f, CHARACTER_RADIUS ) );
+        SetScale( glm::vec3( CHARACTER_RADIUS, CHARACTER_HEIGHT * 0.5f, CHARACTER_RADIUS ) );
         m_character = GetScene().GetPhysics().CreateCharacter( {.Radius = CHARACTER_RADIUS, .Height = CHARACTER_HEIGHT},
                                                                GetPosition() );
     }
@@ -83,6 +83,9 @@ namespace sandbox
 
     void Player::OnFixedUpdate( const float dt )
     {
+        if ( GetPosition() != m_character->GetPosition() )
+            m_character->SetPosition( GetPosition() );
+
         UpdateMovement( dt );
         m_character->Update( dt, GetScene().GetPhysics().GetGravity() * CHARACTER_GRAVITY_SCALE );
 

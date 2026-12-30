@@ -62,7 +62,7 @@ namespace game
         Scene& GetScene() noexcept { return m_scene; }
 
         // Entity controlled by the local player, can be NULL
-        Entity* GetPlayer() const { return m_entities.Find( m_player ); }
+        Entity* GetLocalPlayer() const { return m_entities.Find( m_player ); }
 
         virtual void OnStart() = 0;
 

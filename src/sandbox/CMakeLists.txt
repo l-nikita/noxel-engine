@@ -5,8 +5,6 @@ add_executable( sandbox
 
         client/entities/c_player.cpp
         client/entities/c_player.hpp
-        client/localplayer.cpp
-        client/localplayer.hpp
         client/sandboxclient.cpp
         client/sandboxclient.hpp
 

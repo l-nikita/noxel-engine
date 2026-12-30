@@ -52,6 +52,13 @@ namespace phys
     void JCharacter::SetPosition( const glm::vec3& position )
     {
         m_character->SetPosition( utils::JPH_Vec3_GLM( position ) );
+
+        // Otherwise it still stands on the old ground until the next update
+        m_character->RefreshContacts( m_system.GetDefaultBroadPhaseLayerFilter( Layers::MOVING ),
+                                      m_system.GetDefaultLayerFilter( Layers::MOVING ),
+                                      {},
+                                      {},
+                                      m_tempAllocator );
     }
 
     glm::vec3 JCharacter::GetLinearVelocity() const

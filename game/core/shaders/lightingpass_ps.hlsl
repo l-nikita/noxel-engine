@@ -119,6 +119,8 @@ float4 main(PS_INPUT input) : SV_TARGET
         if (lightType == LIGHT_POINT)
         {
             attenuation = CalcDistanceAttenuation(distance, lightRadius);
+            if (attenuation <= 0.0)
+                continue;
         }
         else if (lightType == LIGHT_SPOT)
         {
@@ -128,6 +130,10 @@ float4 main(PS_INPUT input) : SV_TARGET
 
             float spotEffect = smoothstep(lightOuterCutoff, lightInnerCutoff, theta);
             attenuation = att * spotEffect;
+
+            // The light doesn't reach this pixel, don't pay for shadows and BRDF
+            if (attenuation <= 0.0)
+                continue;
 
 #if !NO_SHADOWS
             int index = Lights[i].ShadowMapIndex;

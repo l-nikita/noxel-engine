@@ -2,9 +2,12 @@
 #include <cstdlib>
 #include <print>
 
+#include "game/shared/scene.hpp"
 #include "physics/jolt/jphysics.hpp"
+#include "server/entities/player.hpp"
 #include "server/sandboxserver.hpp"
 #include "shared/buttons.hpp"
+#include "shared/level.hpp"
 
 using namespace sandbox;
 
@@ -80,6 +83,30 @@ static bool TestServer()
     }
     CHECK( takeoffs == 1 && !wasInAir );
     CHECK( top > start.y + 1.2f );
+
+    return true;
+}
+
+static bool TestTeleport()
+{
+    game::Scene scene;
+    Level level;
+    level.Load( scene, {} );
+
+    auto& player = scene.CreateEntity<Player>();
+    player.SetPosition( {0.0f, -4.0f, 0.0f} );
+    player.Spawn();
+    for ( int i = 0; i < 30; ++i )
+        scene.FixedUpdate( STEP );
+
+    // In the air, so it has to fall on the floor in the new place
+    player.SetPosition( {10.0f, -2.0f, -8.0f} );
+    scene.FixedUpdate( STEP );
+    CHECK( IsNear( player.GetPosition(), {10.0f, -2.0f, -8.0f} ) );
+
+    for ( int i = 0; i < 60; ++i )
+        scene.FixedUpdate( STEP );
+    CHECK( IsNear( player.GetPosition(), {10.0f, -4.0f, -8.0f} ) );
 
     return true;
 }
@@ -174,7 +201,7 @@ int main()
     if ( !physics.Initialize() )
         return EXIT_FAILURE;
 
-    const bool passed = TestServer() && TestDoor() && TestLamp();
+    const bool passed = TestServer() && TestTeleport() && TestDoor() && TestLamp();
 
     physics.Shutdown();
     g_Physics = nullptr;

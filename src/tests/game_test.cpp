@@ -155,7 +155,7 @@ struct TestServer final : game::Server
 
 struct TestClient final : game::Client
 {
-    using Client::GetPlayer;
+    using Client::GetLocalPlayer;
     using Client::GetScene;
 
     game::PlayerInput Controls;
@@ -202,16 +202,16 @@ static bool TestReplication()
 
     // A new entity appears in its place, not flying from the origin
     client.Update( STEP, 0.0f );
-    CHECK( C_Person::Created == 1 && client.GetPlayer() );
+    CHECK( C_Person::Created == 1 && client.GetLocalPlayer() );
     CHECK( client.GetScene().GetEntities().size() == 1 );
-    CHECK( client.GetPlayer() != server.Player );
-    CHECK( IsNear( client.GetPlayer()->GetPosition(), {10.0f, 0.0f, 0.0f} ) );
+    CHECK( client.GetLocalPlayer() != server.Player );
+    CHECK( IsNear( client.GetLocalPlayer()->GetPosition(), {10.0f, 0.0f, 0.0f} ) );
 
     server.Player->SetPosition( {20.0f, 0.0f, 0.0f} );
     app.FixedUpdate( STEP );
     client.Update( STEP, 0.5f );
     CHECK( C_Person::Created == 1 );
-    CHECK( IsNear( client.GetPlayer()->GetPosition(), {15.0f, 0.0f, 0.0f} ) );
+    CHECK( IsNear( client.GetLocalPlayer()->GetPosition(), {15.0f, 0.0f, 0.0f} ) );
 
     // The second crate takes the slot of the destroyed one, the client must not mix them up
     auto& crate = server.Create<Crate>();
@@ -254,7 +254,7 @@ static bool TestReplication()
     server.Player->Destroy();
     app.FixedUpdate( STEP );
     client.Update( STEP, 1.0f );
-    CHECK( !client.GetPlayer() );
+    CHECK( !client.GetLocalPlayer() );
     app.FixedUpdate( STEP );
 
     app.Shutdown();

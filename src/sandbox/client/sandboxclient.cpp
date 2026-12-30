@@ -5,7 +5,6 @@
 #include "game/client/components/c_modelcomponent.hpp"
 #include "physics/iphysicsworld.hpp"
 #include "renderer/camera.hpp"
-#include "renderer/irenderpipeline.hpp"
 #include "renderer/resourcemanager.hpp"
 
 namespace sandbox
@@ -29,9 +28,6 @@ namespace sandbox
 
         SetupLevel();
         SetupLights();
-
-        m_localPlayer = std::make_unique<LocalPlayer>( *g_RenderPipeline->GetCamera(), GetScene().GetPhysics(),
-                                                       *m_flashlight->GetComponent<game::LightComponent>() );
     }
 
     //-----------------------------------------------------------------------------
@@ -39,7 +35,7 @@ namespace sandbox
     //-----------------------------------------------------------------------------
     game::PlayerInput SandboxClient::OnInput()
     {
-        return m_localPlayer->HandleInput();
+        return static_cast<C_Player*>(GetLocalPlayer())->HandleInput();
     }
 
     //-----------------------------------------------------------------------------
@@ -47,34 +43,12 @@ namespace sandbox
     //-----------------------------------------------------------------------------
     void SandboxClient::OnUpdate( const float dt )
     {
-        if ( auto* player = GetPlayer() )
-        {
-            const auto feetPos = player->GetPosition();
-            m_localPlayer->UpdateCamera( feetPos );
-
-            // Cube origin is in the center, not at the feet
-            player->SetPosition( feetPos + TRANSFORM_UP );
-
-            auto& flags = player->GetComponent<game::C_ModelComponent>()->m_Flags;
-            if ( m_localPlayer->IsFirstPerson() )
-                flags |= Flags::NO_DRAW;
-            else
-                flags &= ~Flags::NO_DRAW;
-        }
-
         const auto time = g_Engine->ElapsedTime();
         m_light1->SetPosition( glm::vec3( sin( time ) * 5.0f, -3.0f, cos( time ) * 5.0f ) );
 
         const auto pivot = glm::vec3( -10.0f, -2.0f, 5.0f );
         m_light4->RotateAround( pivot, time * 40.0f, glm::vec3( 4.0f, 3.0f, 0.0f ), glm::vec3( 0.0f, 1.0f, 0.0f ) );
         m_light4->LookAt( pivot );
-
-        const auto camera = g_RenderPipeline->GetCamera();
-        const float t = glm::clamp( 1.0f - glm::exp( -12.0f * dt ), 0.0f, 1.0f );
-        m_flashlightRot = glm::slerp( m_flashlightRot, camera->GetRotation(), t );
-
-        m_flashlight->SetPosition( camera->GetPosition() + camera->Right() * 0.5f );
-        m_flashlight->SetRotation( m_flashlightRot );
     }
 
     //-----------------------------------------------------------------------------
@@ -135,13 +109,5 @@ namespace sandbox
         sun.m_Shadows = true;
         sun.GetOwner().SetRotation( glm::rotation( glm::vec3( 0.0f, 0.0f, 1.0f ), sunDirection ) );
         */
-
-        auto& flashlight = create( {}, {1.0f, 1.0f, 1.0f}, 100.0f );
-        flashlight.m_Type = lighting::LIGHT_SPOT;
-        flashlight.m_Shadows = true;
-        flashlight.m_Brightness = 1.5f;
-        flashlight.m_OuterAngle = 75.0f;
-        flashlight.m_InnerAngle = 60.0f;
-        m_flashlight = &flashlight.GetOwner();
     }
 }
