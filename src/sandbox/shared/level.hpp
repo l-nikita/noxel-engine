@@ -1,9 +1,8 @@
 #pragma once
 
-#include <glm/glm.hpp>
+#include <functional>
 
-#include "game/client/components/modelcomponent.hpp"
-#include "renderer/resourcemanager.hpp"
+#include <glm/glm.hpp>
 
 namespace game
 {
@@ -30,8 +29,10 @@ namespace sandbox
             float UvScale = 1.0f;
         };
 
-        void Load( game::Scene& scene );
-        std::shared_ptr<render::Model> CreateCube( float uvScale );
+        using BoxFn = std::function<void( game::Entity&, const LevelBox& )>;
+
+        // onBox: the client adds models here, the server must not load them
+        void Load( game::Scene& scene, const BoxFn& onBox = {} );
 
         game::Entity& CreateLevelBox( game::Scene& scene, const LevelBox& box );
     };

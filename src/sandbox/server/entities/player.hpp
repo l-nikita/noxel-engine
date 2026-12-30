@@ -21,6 +21,7 @@ namespace sandbox
 
         void SetInput( const game::PlayerInput& input );
 
+    protected:
         void OnSpawn() override;
         void OnFixedUpdate( float dt ) override;
 

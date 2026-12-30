@@ -5,6 +5,9 @@
 #include "physics/jolt/jphysics.hpp"
 #include "server/sandboxserver.hpp"
 #include "shared/buttons.hpp"
+#include "shared/door.hpp"
+
+using namespace sandbox;
 
 #define CHECK(expr)                                               \
     if ( !( expr ) )                                              \
@@ -32,22 +35,23 @@ static bool TestServer()
 {
     SandboxServer server;
     server.Start();
-    CHECK( server.MakeSnapshot().Entities.size() == 2 );
+    const auto count = server.MakeSnapshot().Entities.size();
+    CHECK( count > 0 );
     server.AddPlayer();
 
     const auto first = server.MakeSnapshot();
-    CHECK( first.Entities.size() == 3 );
-    CHECK( first.Player && first.Player == GetState( server, "Player" ).Id );
+    CHECK( first.Entities.size() == count + 1 );
+    CHECK( first.Player && first.Player == GetState( server, "sandbox::Player" ).Id );
 
-    const auto monkey = GetState( server, "Monkey" ).Position;
+    const auto monkey = GetState( server, "sandbox::Monkey" ).Position;
     for ( int i = 0; i < 60; ++i )
         server.FixedUpdate( STEP );
 
     CHECK( server.MakeSnapshot().Tick == first.Tick + 60 );
-    CHECK( !IsNear( GetState( server, "Monkey" ).Position, monkey, 0.5f ) );
+    CHECK( !IsNear( GetState( server, "sandbox::Monkey" ).Position, monkey, 0.5f ) );
 
     // Fell on the floor
-    const auto start = GetState( server, "Player" ).Position;
+    const auto start = GetState( server, "sandbox::Player" ).Position;
     CHECK( std::abs( start.y + 4.0f ) < 0.05f );
 
     // Forward is where the player looks, and a dishonest client is not faster: 7 m/s
@@ -55,7 +59,7 @@ static bool TestServer()
     for ( int i = 0; i < 60; ++i )
         server.FixedUpdate( STEP );
 
-    const auto moved = GetState( server, "Player" ).Position - start;
+    const auto moved = GetState( server, "sandbox::Player" ).Position - start;
     CHECK( moved.x < -5.5f && moved.x > -7.1f );
     CHECK( std::abs( moved.z ) < 0.05f );
 
@@ -69,7 +73,7 @@ static bool TestServer()
         server.SetInput( {.Buttons = BUTTON_JUMP} );
         server.FixedUpdate( STEP );
 
-        const auto height = GetState( server, "Player" ).Position.y;
+        const auto height = GetState( server, "sandbox::Player" ).Position.y;
         const bool inAir = height > start.y + 0.2f;
         takeoffs += inAir && !wasInAir;
         wasInAir = inAir;
@@ -89,8 +93,9 @@ static bool TestDoor()
 
     const auto isOpen = [&]
     {
-        const auto fields = GetState( server, "Door" ).Fields;
-        return fields.size() == 1 && fields[ 0 ].Name == "m_open" && fields[ 0 ].Value.cast<bool>();
+        const auto fields = GetState( server, "sandbox::Door" ).Fields;
+        const auto it = std::ranges::find( fields, "m_open", &game::FieldState::Name );
+        return it != fields.end() && it->Value.cast<bool>();
     };
     const auto run = [&]( const int ticks, const game::PlayerInput& input )
     {
@@ -101,7 +106,7 @@ static bool TestDoor()
         }
     };
 
-    const auto closed = GetState( server, "Door" ).Position;
+    const auto closed = GetState( server, "sandbox::Door" ).Position;
 
     // Too far
     run( 60, {} );
@@ -110,7 +115,7 @@ static bool TestDoor()
 
     // The closed door stops the player
     run( 120, {.Move = {0.0f, 1.0f}} );
-    CHECK( GetState( server, "Player" ).Position.z < closed.z );
+    CHECK( GetState( server, "sandbox::Player" ).Position.z < closed.z );
 
     // Looking away
     run( 1, {.Yaw = 180.0f, .Buttons = BUTTON_USE} );
@@ -120,10 +125,50 @@ static bool TestDoor()
     // Holding the button is one use
     run( 120, {.Buttons = BUTTON_USE} );
     CHECK( isOpen() );
-    CHECK( IsNear( GetState( server, "Door" ).Position, closed + glm::vec3( 2.0f, 0.0f, 0.0f ) ) );
+    CHECK( IsNear( GetState( server, "sandbox::Door" ).Position, closed + glm::vec3( 2.0f * DOOR_HALF_EXTENTS.x, 0.0f, 0.0f ) ) );
 
     run( 60, {.Move = {0.0f, 1.0f}} );
-    CHECK( GetState( server, "Player" ).Position.z > closed.z + 1.0f );
+    CHECK( GetState( server, "sandbox::Player" ).Position.z > closed.z + 1.0f );
+
+    return true;
+}
+
+static bool TestLamp()
+{
+    SandboxServer server;
+    server.Start();
+
+    const auto get = [&]<typename T>( const std::string& component, const std::string& name )
+    {
+        for ( const auto& field: GetState( server, "sandbox::Lamp" ).Fields )
+        {
+            if ( field.Component == component && field.Name == name )
+                return field.Value.cast<T>();
+        }
+        return T{};
+    };
+    const auto isOn = [&] { return get.operator()<bool>( "game::LightComponent", "m_On" ); };
+    const auto color = [&] { return get.operator()<glm::vec3>( "game::LightComponent", "m_Color" ); };
+    const auto material = [&] { return get.operator()<std::string>( "game::ModelComponent", "m_Material" ); };
+    const auto wait = [&]
+    {
+        for ( int i = 0; i < 120; ++i )
+            server.FixedUpdate( STEP );
+    };
+
+    CHECK( get.operator()<std::string>( "game::ModelComponent", "m_Model" ) == "models/monkey_smooth.nmdl" );
+
+    server.FixedUpdate( STEP );
+    const auto firstColor = color();
+    const auto firstMaterial = material();
+    CHECK( isOn() && !firstMaterial.empty() );
+
+    wait();
+    CHECK( isOn() && color() != firstColor );
+
+    wait();
+    wait();
+    CHECK( !isOn() && material() != firstMaterial );
 
     return true;
 }
@@ -136,7 +181,7 @@ int main()
     if ( !physics.Initialize() )
         return EXIT_FAILURE;
 
-    const bool passed = TestServer() && TestDoor();
+    const bool passed = TestServer() && TestDoor() && TestLamp();
 
     physics.Shutdown();
     g_Physics = nullptr;

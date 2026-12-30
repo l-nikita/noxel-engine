@@ -43,6 +43,7 @@ namespace sandbox
     {
         static_assert( CHARACTER_HEIGHT > 2.0f * CHARACTER_RADIUS );
 
+        SetScale( glm::vec3( CHARACTER_RADIUS, 1.0f, CHARACTER_RADIUS ) );
         m_character = GetScene().GetPhysics().CreateCharacter( {.Radius = CHARACTER_RADIUS, .Height = CHARACTER_HEIGHT},
                                                                GetPosition() );
     }

@@ -14,6 +14,7 @@ namespace sandbox
 
         void Use() { m_open = !m_open; }
 
+    protected:
         void OnSpawn() override;
         void OnFixedUpdate( float dt ) override;
 
@@ -21,6 +22,6 @@ namespace sandbox
         bool m_open = false;
 
         float m_offset = 0.0f;
-        glm::vec3 m_closedPosition = {};
+        glm::vec3 m_startPos = {};
     };
 }

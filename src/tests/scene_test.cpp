@@ -213,6 +213,56 @@ int main()
         CHECK( log.empty() );
     }
 
+    // A removed component is gone at once, but deleted only after the update
+    {
+        Log log;
+        game::Scene scene;
+        auto& entity = scene.CreateEntity<game::Entity>();
+        auto& first = entity.AddComponent<Recorder>( log );
+        entity.Spawn();
+
+        entity.RemoveComponent<Recorder>();
+        entity.RemoveComponent<Recorder>(); // nothing to remove
+        CHECK( !entity.HasComponent<Recorder>() && first.IsRemoved() && !first.IsEnabled() );
+        CHECK( ( log == Log{"attach", "spawn"} ) );
+
+        // Can be replaced right away
+        auto& second = entity.AddComponent<Recorder>( log );
+        CHECK( entity.GetComponent<Recorder>() == &second );
+
+        log.clear();
+        scene.Update( 0.1f );
+        CHECK( ( log == Log{"update", "destroy"} ) );
+        CHECK( entity.GetComponents().size() == 1 );
+        CHECK( scene.GetComponents<Recorder>().size() == 1 && scene.GetComponents<Recorder>().front() == &second );
+
+        // Together with the entity: destroyed once
+        log.clear();
+        entity.RemoveComponent( second );
+        entity.Destroy();
+        scene.Update( 0.1f );
+        CHECK( log == Log{"destroy"} );
+    }
+
+    // A component can remove itself and add another one from OnDestroy
+    {
+        static Log log;
+        struct Fuse final : game::Component
+        {
+            void OnUpdate( float ) override { GetOwner().RemoveComponent( *this ); }
+            void OnDestroy() override { GetOwner().AddComponent<Recorder>( log ); }
+        };
+
+        game::Scene scene;
+        auto& entity = scene.CreateEntity<game::Entity>();
+        entity.AddComponent<Fuse>();
+        entity.Spawn();
+        scene.Update( 0.1f );
+        CHECK( !entity.HasComponent<Fuse>() && entity.HasComponent<Recorder>() );
+        scene.Update( 0.1f );
+        CHECK( ( log == Log{"attach", "spawn", "update"} ) );
+    }
+
     // Components are listed by type and leave the list together with their entity
     {
         Log log;

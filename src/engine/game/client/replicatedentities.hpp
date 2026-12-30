@@ -18,7 +18,10 @@ namespace game
         // Creates the client version of a server entity
         using CreateFn = std::function<Entity&( const EntityState& )>;
 
-        ReplicatedEntities( Scene& scene, CreateFn create );
+        // Adds missing components to an existing entity
+        using AddComponentsFn = std::function<void( Entity&, const EntityState& )>;
+
+        ReplicatedEntities( Scene& scene, CreateFn create, AddComponentsFn addComponents );
 
         void Apply( const Snapshot& snapshot );
 
@@ -39,6 +42,7 @@ namespace game
 
         Scene& m_scene;
         CreateFn m_create;
+        AddComponentsFn m_addComponents;
 
         std::unordered_map<std::uint64_t, Replica> m_replicas;
     };

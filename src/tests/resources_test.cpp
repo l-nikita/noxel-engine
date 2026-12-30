@@ -2,9 +2,12 @@
 #include <print>
 
 #include "engine/engine.hpp"
-#include "../engine/game/client/components/modelcomponent.hpp"
+#include "../engine/game/client/components/c_lightcomponent.hpp"
+#include "../engine/game/client/components/c_modelcomponent.hpp"
 #include "../engine/game/client/render/scenerenderer.hpp"
 #include "game/shared/scene.hpp"
+#include "renderer/irenderpipeline.hpp"
+#include "renderer/lighting.hpp"
 #include "renderer/resourcemanager.hpp"
 
 static int g_ExitCode = EXIT_FAILURE;
@@ -116,7 +119,7 @@ static bool TestSceneRenderer()
     game::SceneRenderer renderer;
 
     auto& entity = scene.CreateEntity<game::Entity>();
-    auto& component = entity.AddComponent<game::ModelComponent>( model );
+    auto& component = entity.AddComponent<game::C_ModelComponent>( model );
     entity.SetPosition( {1.0f, 2.0f, 3.0f} );
     CHECK( renderer.BuildRenderablesList( scene ).empty() ); // not spawned yet
 
@@ -147,12 +150,94 @@ static bool TestSceneRenderer()
     return true;
 }
 
+// The server only changes the fields, see what it does to the renderer
+static bool TestNetworkedModel()
+{
+    const auto model = g_Resources->GetModel( "two_slots_obj.nmdl" );
+    const auto good = g_Resources->GetMaterial( "good.nmt" );
+    const auto twin = g_Resources->GetMaterial( "twin.nmt" );
+
+    game::Scene scene;
+    game::SceneRenderer renderer;
+
+    auto& entity = scene.CreateEntity<game::Entity>();
+    auto& component = entity.AddComponent<game::C_ModelComponent>();
+    entity.Spawn();
+    CHECK( renderer.BuildRenderablesList( scene ).empty() ); // no model yet
+
+    component.m_Model = "two_slots_obj.nmdl";
+    component.OnDataChanged();
+    const auto& items = renderer.BuildRenderablesList( scene );
+    CHECK( items.size() == 2 && items[ 0 ].MeshResource == &model->GetParts()[ 0 ].MeshResource );
+    CHECK( items[ 0 ].MaterialResource == twin.get() && items[ 1 ].MaterialResource == good.get() );
+
+    component.m_Material = "good.nmt";
+    component.OnDataChanged();
+    renderer.BuildRenderablesList( scene );
+    CHECK( items[ 0 ].MaterialResource == good.get() && items[ 1 ].MaterialResource == good.get() );
+
+    // Back to the materials of the model
+    component.m_Material.clear();
+    component.OnDataChanged();
+    renderer.BuildRenderablesList( scene );
+    CHECK( items[ 0 ].MaterialResource == twin.get() );
+
+    component.m_Visible = false;
+    CHECK( renderer.BuildRenderablesList( scene ).empty() );
+
+    return true;
+}
+
+static bool TestNetworkedLight()
+{
+    const auto& lights = g_RenderPipeline->GetLightManager()->GetLights();
+    const auto count = lights.size();
+
+    {
+        game::Scene scene;
+        auto& entity = scene.CreateEntity<game::Entity>();
+        auto& component = entity.AddComponent<game::C_LightComponent>();
+        entity.SetPosition( {1.0f, 2.0f, 3.0f} );
+        entity.Spawn();
+
+        component.m_Color = {1.0f, 0.0f, 0.0f};
+        component.UpdateLight();
+        CHECK( lights.size() == count + 1 );
+        CHECK( lights.back().Light->IsEnabled() && lights.back().Light->GetColor() == component.m_Color );
+        CHECK( lights.back().Light->GetPosition() == entity.GetPosition() );
+
+        component.m_On = false;
+        component.UpdateLight();
+        CHECK( !lights.back().Light->IsEnabled() );
+
+        // Recreated, not duplicated
+        component.m_Type = render::lighting::LIGHT_SPOT;
+        component.m_Shadows = true;
+        component.UpdateLight();
+        CHECK( lights.size() == count + 1 );
+        CHECK( lights.back().Light->IsA( render::lighting::LIGHT_SPOT ) && lights.back().ShadowMap->GetSRV() );
+
+        entity.Destroy();
+        scene.Update( 0.1f );
+        CHECK( lights.size() == count );
+
+        auto& other = scene.CreateEntity<game::Entity>();
+        other.AddComponent<game::C_LightComponent>().UpdateLight();
+        CHECK( lights.size() == count + 1 );
+    }
+
+    // Goes away together with the scene
+    CHECK( lights.size() == count );
+    return true;
+}
+
 class ResourcesTest final : public IApplication
 {
 public:
     void Initialize() override
     {
-        if ( TestResources() && TestModels() && TestSceneRenderer() )
+        if ( TestResources() && TestModels() && TestSceneRenderer()
+             && TestNetworkedModel() && TestNetworkedLight() )
             g_ExitCode = EXIT_SUCCESS;
     }
 

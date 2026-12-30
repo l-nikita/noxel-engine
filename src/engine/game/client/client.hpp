@@ -36,6 +36,7 @@ namespace game
 
     protected:
         // Links a server class to its client version, e.g. RegisterEntity<Door, C_Door>()
+        // Only needed for special behavior, components work without it
         // NOTE: Forward declare the server class at file scope! Writing <class Door, C_Door>
         //  inside a function declares a new local class and the names won't match
         template<typename ServerClass, std::derived_from<Entity> ClientClass>
@@ -44,6 +45,17 @@ namespace game
             m_classes[ refl::TypeName<ServerClass>() ] = []( Scene& scene ) -> Entity&
             {
                 return scene.CreateEntity<ClientClass>();
+            };
+        }
+
+        // Same for components, e.g. RegisterComponent<LightComponent, C_LightComponent>()
+        // The client adds them by itself when the server does, don't add them in OnSpawn
+        template<std::derived_from<Component> ServerClass, std::derived_from<ServerClass> ClientClass = ServerClass>
+        void RegisterComponent()
+        {
+            m_componentClasses[ refl::TypeName<ServerClass>() ] = []( Entity& entity )
+            {
+                entity.AddComponent<ClientClass>();
             };
         }
 
@@ -62,6 +74,7 @@ namespace game
 
     private:
         Entity& ReplicateEntity( const EntityState& state );
+        void ReplicateComponents( Entity& entity, const EntityState& state );
 
     private:
         Scene m_scene;
@@ -69,6 +82,7 @@ namespace game
 
         ReplicatedEntities m_entities;
         std::unordered_map<std::string, std::function<Entity&( Scene& )>> m_classes;
+        std::unordered_map<std::string, std::function<void( Entity& )>> m_componentClasses;
         EntityId m_player; // server id
 
         PlayerInput m_input;

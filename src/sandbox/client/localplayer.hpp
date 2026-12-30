@@ -14,9 +14,9 @@ namespace render
     class Camera;
 }
 
-namespace render::lighting
+namespace game
 {
-    class Light;
+    class LightComponent;
 }
 
 namespace sandbox
@@ -27,7 +27,7 @@ namespace sandbox
     class LocalPlayer final
     {
     public:
-        LocalPlayer( render::Camera& camera, phys::IPhysicsWorld& physics, render::lighting::Light& flashlight );
+        LocalPlayer( render::Camera& camera, phys::IPhysicsWorld& physics, game::LightComponent& flashlight );
 
         game::PlayerInput HandleInput();
 
@@ -51,7 +51,7 @@ namespace sandbox
 
         render::Camera& m_camera;
         phys::IPhysicsWorld& m_physics;
-        render::lighting::Light& m_flashlight;
+        game::LightComponent& m_flashlight;
 
         CameraMode m_curCameraMode = FIRST_PERSON;
         glm::vec3 m_freeCameraPosition = glm::vec3( 0.0f );

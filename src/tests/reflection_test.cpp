@@ -69,13 +69,13 @@ int main()
 
     // Own fields first, then the ones of the parent
     std::vector<std::string> all, sent;
-    refl::ForEachField( type, [&]( const auto& field )
+    refl::ForEachField( type, [&]( const auto& field, const refl::Type& owner )
     {
-        all.emplace_back( field.name() );
+        all.emplace_back( std::string( owner.name() ) + "." + field.name() );
         if ( refl::HasFlag( field, refl::NET ) )
             sent.emplace_back( field.name() );
     } );
-    CHECK( ( all == std::vector<std::string>{"m_open", "m_name", "m_target", "m_health"} ) );
+    CHECK( ( all == std::vector<std::string>{"Lift.m_open", "Lift.m_name", "Lift.m_target", "Machine.m_health"} ) );
     CHECK( ( sent == std::vector<std::string>{"m_open", "m_health"} ) );
 
     // A type with NET fields is networked itself

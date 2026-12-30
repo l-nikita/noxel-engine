@@ -1,0 +1,6 @@
+{
+    "source": "wood_door_01.glb",
+    "materials": {
+        "default": "materials/metal/diamond_plate_007d/diamond_plate_007d.nmt"
+    }
+}

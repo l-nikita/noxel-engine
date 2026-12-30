@@ -132,10 +132,15 @@ static bool TestBodyComponent()
     const auto hit = physics.Raycast( {0.0f, 10.0f, 0.0f}, {0.0f, 0.0f, 0.0f} );
     CHECK( hit && scene.GetEntity( std::bit_cast<game::EntityId>( hit->UserData ) ) == &crate );
 
-    // The body goes away together with the entity
+    // The body goes away together with its component
+    lift.RemoveComponent<game::BodyComponent>();
+    scene.FixedUpdate( STEP );
+    CHECK( physics.GetBodyCount() == 1 && scene.GetEntity( lift.GetId() ) );
+
+    // Or together with the entity
     crate.Destroy();
     scene.FixedUpdate( STEP );
-    CHECK( physics.GetBodyCount() == 1 );
+    CHECK( physics.GetBodyCount() == 0 );
 
     return true;
 }

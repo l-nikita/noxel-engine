@@ -104,8 +104,18 @@ namespace game
     }
 
     //-----------------------------------------------------------------------------
+    void Scene::UnregisterComponent( Component& component )
+    {
+        std::erase( m_components[ typeid( component ) ], &component );
+    }
+
+    //-----------------------------------------------------------------------------
     void Scene::RemoveDestroyed()
     {
+        const auto count = m_entities.size();
+        for ( std::size_t i = 0; i < count; ++i )
+            m_entities[ i ]->DeleteRemovedComponents();
+
         const auto dead = std::ranges::stable_partition( m_entities, []( const auto& ent )
         {
             return !ent->m_destroyed;
@@ -120,10 +130,7 @@ namespace game
             ent->NotifyDestroyed();
 
             for ( const auto& comp: ent->m_components )
-            {
-                auto& component = *comp;
-                std::erase( m_components[ typeid( component ) ], &component );
-            }
+                UnregisterComponent( *comp );
 
             auto& [ object, generation ] = m_slots[ ent->m_id.Index ];
             object = nullptr;

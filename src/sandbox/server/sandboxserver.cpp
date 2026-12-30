@@ -2,6 +2,7 @@
 
 #include "physics/iphysicsworld.hpp"
 #include "server/entities/door.hpp"
+#include "server/entities/lamp.hpp"
 #include "server/entities/monkey.hpp"
 #include "server/entities/player.hpp"
 #include "shared/level.hpp"
@@ -22,6 +23,10 @@ namespace sandbox
         auto& door = GetScene().CreateEntity<Door>();
         door.SetPosition( {0.0f, -2.6f, 4.0f} );
         door.Spawn();
+
+        auto& lamp = GetScene().CreateEntity<Lamp>();
+        lamp.SetPosition( {-2.5f, -3.0f, 4.0f} );
+        lamp.Spawn();
 
         GetScene().GetPhysics().OptimizeBroadPhase();
     }

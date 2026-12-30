@@ -9,7 +9,7 @@ namespace sandbox
     //-----------------------------------------------------------------------------
     class C_Player final : public game::Entity
     {
-    public:
+    protected:
         void OnSpawn() override;
     };
 }

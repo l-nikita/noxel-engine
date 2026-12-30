@@ -1,5 +1,6 @@
 #include "game/client/replicatedentities.hpp"
 
+#include <algorithm>
 #include <bit>
 #include <ranges>
 #include <utility>
@@ -32,9 +33,9 @@ namespace game
 
         std::vector<bool> known( state.Fields.size() );
 
-        ForEachNetObject( entity, [&]( auto& object, const std::string_view component )
+        ForEachNetObject( entity, [&]( auto& object )
         {
-            ForEachNetField( object.GetType(), [&]( const auto& field )
+            ForEachNetField( object, [&]( const std::string_view component, const auto& field )
             {
                 for ( std::size_t i = 0; i < known.size(); ++i )
                 {
@@ -49,7 +50,9 @@ namespace game
                     return;
                 }
 
-                report( component, field.name(), " is not sent by the server" );
+                // Components that only exist on the client are fine
+                if ( component.empty() || std::ranges::contains( state.Fields, component, &FieldState::Component ) )
+                    report( component, field.name(), " is not sent by the server" );
             } );
         } );
 
@@ -66,18 +69,27 @@ namespace game
     static void ApplyFields( Entity& entity, const std::vector<FieldState>& previous,
                              const std::vector<FieldState>& current )
     {
-        ForEachNetObject( entity, [&]( auto& object, const std::string_view component )
+        ForEachNetObject( entity, [&]( auto& object )
         {
             bool changed = false;
 
-            for ( std::size_t i = 0; i < current.size(); ++i )
+            ForEachNetField( object, [&]( const std::string_view component, const auto& field )
             {
-                const auto& field = current[ i ];
-                if ( field.Component != component || ( i < previous.size() && previous[ i ] == field ) )
-                    continue;
+                for ( std::size_t i = 0; i < current.size(); ++i )
+                {
+                    const auto& sent = current[ i ];
+                    if ( sent.Component != component || sent.Name != field.name() )
+                        continue;
 
-                changed |= refl::SetField( object.GetType(), dynamic_cast<void*>( &object ), field.Name, field.Value );
-            }
+                    // Fields move when components are added or removed
+                    const bool same = ( i < previous.size() && previous[ i ] == sent )
+                                      || std::ranges::contains( previous, sent );
+                    if ( !same )
+                        changed |= refl::SetField( object.GetType(), dynamic_cast<void*>(&object), sent.Name, sent.Value );
+
+                    return;
+                }
+            } );
 
             if ( changed )
                 object.OnDataChanged();
@@ -85,10 +97,32 @@ namespace game
     }
 
     //-----------------------------------------------------------------------------
+    // Purpose: Remove components that the server had in the previous snapshot, but
+    //          not anymore. Components of the client itself are not touched.
+    //-----------------------------------------------------------------------------
+    static void RemoveComponents( Entity& entity, const std::vector<FieldState>& previous,
+                                  const std::vector<FieldState>& current )
+    {
+        for ( const auto& component: entity.GetComponents() )
+        {
+            bool removed = false;
+
+            ForEachNetField( *component, [&]( const std::string_view name, const auto& )
+            {
+                removed |= std::ranges::contains( previous, name, &FieldState::Component )
+                        && !std::ranges::contains( current, name, &FieldState::Component );
+            } );
+
+            if ( removed )
+                entity.RemoveComponent( *component );
+        }
+    }
+
+    //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    ReplicatedEntities::ReplicatedEntities( Scene& scene, CreateFn create )
-        : m_scene( scene ), m_create( std::move( create ) )
+    ReplicatedEntities::ReplicatedEntities( Scene& scene, CreateFn create, AddComponentsFn addComponents )
+        : m_scene( scene ), m_create( std::move( create ) ), m_addComponents( std::move( addComponents ) )
     {
     }
 
@@ -110,7 +144,18 @@ namespace game
             }
 
             if ( auto* entity = m_scene.GetEntity( replica.Local ) )
-                ApplyFields( *entity, replica.Current.Fields, state.Fields );
+            {
+                const auto& previous = replica.Current.Fields;
+                if ( !isNew && !std::ranges::equal( previous, state.Fields, {}, &FieldState::Component,
+                                                    &FieldState::Component ) )
+                {
+                    RemoveComponents( *entity, previous, state.Fields );
+                    m_addComponents( *entity, state );
+                    CheckFields( *entity, state );
+                }
+
+                ApplyFields( *entity, previous, state.Fields );
+            }
 
             replica.Previous = isNew ? state : replica.Current;
             replica.Current = state;
@@ -141,6 +186,7 @@ namespace game
             {
                 entity->SetPosition( glm::mix( replica.Previous.Position, replica.Current.Position, alpha ) );
                 entity->SetRotation( glm::slerp( replica.Previous.Rotation, replica.Current.Rotation, alpha ) );
+                entity->SetScale( glm::mix( replica.Previous.Scale, replica.Current.Scale, alpha ) );
             }
         }
     }

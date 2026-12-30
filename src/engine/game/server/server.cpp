@@ -47,7 +47,7 @@ namespace game
 
         for ( const auto& entity: m_scene.GetEntities() )
         {
-            if ( !entity->IsSpawned() || entity->IsDestroyed() || !refl::HasFlag( entity->GetType(), refl::NET ) )
+            if ( !entity->IsSpawned() || entity->IsDestroyed() || !IsNetworked( *entity ) )
                 continue;
 
             auto& state = snapshot.Entities.emplace_back( EntityState{
@@ -55,14 +55,14 @@ namespace game
                 .Class = entity->GetType().name(),
                 .Position = entity->GetPosition(),
                 .Rotation = entity->GetRotation(),
+                .Scale = entity->GetScale(),
             } );
 
-            ForEachNetObject( *entity, [&]( auto& object, const std::string_view component )
+            ForEachNetObject( *entity, [&]( auto& object )
             {
-                const auto& type = object.GetType();
-                const auto instance = type.from_void( dynamic_cast<const void*>(&object) );
+                const auto instance = object.GetType().from_void( dynamic_cast<const void*>(&object) );
 
-                ForEachNetField( type, [&]( const auto& field )
+                ForEachNetField( object, [&]( const std::string_view component, const auto& field )
                 {
                     state.Fields.push_back( {std::string( component ), field.name(), field.get( instance )} );
                 } );

@@ -1,8 +1,12 @@
 #include "game/client/client.hpp"
 
+#include <string_view>
 #include <utility>
 
 #include "dbg/debug.hpp"
+#include "game/client/components/c_lightcomponent.hpp"
+#include "game/client/components/c_modelcomponent.hpp"
+#include "game/shared/netfields.hpp"
 
 namespace game
 {
@@ -10,8 +14,11 @@ namespace game
     //
     //-----------------------------------------------------------------------------
     Client::Client()
-        : m_entities( m_scene, [this]( const EntityState& state ) -> Entity& { return ReplicateEntity( state ); } )
+        : m_entities( m_scene, [this]( const EntityState& state ) -> Entity& { return ReplicateEntity( state ); },
+                      [this]( Entity& entity, const EntityState& state ) { ReplicateComponents( entity, state ); } )
     {
+        RegisterComponent<ModelComponent, C_ModelComponent>();
+        RegisterComponent<LightComponent, C_LightComponent>();
     }
 
     //-----------------------------------------------------------------------------
@@ -68,15 +75,38 @@ namespace game
     //-----------------------------------------------------------------------------
     Entity& Client::ReplicateEntity( const EntityState& state )
     {
+        // No client class means that components are enough
         const auto it = m_classes.find( state.Class );
-        if ( it == m_classes.end() )
-            CMD_ERROR( "Entity class is not registered on the client: " + state.Class, cmd::CLIENT );
-
         auto& entity = it != m_classes.end() ? it->second( m_scene ) : m_scene.CreateEntity<Entity>();
         entity.SetPosition( state.Position );
         entity.SetRotation( state.Rotation );
+        entity.SetScale( state.Scale );
+        ReplicateComponents( entity, state );
         entity.Spawn();
 
         return entity;
+    }
+
+    //-----------------------------------------------------------------------------
+    // Purpose: Add components that the server has and we don't
+    //-----------------------------------------------------------------------------
+    void Client::ReplicateComponents( Entity& entity, const EntityState& state )
+    {
+        std::string_view last; // fields of one component go in a row
+
+        for ( const auto& field: state.Fields )
+        {
+            if ( field.Component == last )
+                continue;
+
+            last = field.Component;
+            if ( HasNetComponent( entity, last ) )
+                continue;
+
+            if ( const auto it = m_componentClasses.find( field.Component ); it != m_componentClasses.end() )
+                it->second( entity );
+            else
+                CMD_ERROR( "Component is not registered on the client: " + field.Component, cmd::CLIENT );
+        }
     }
 }

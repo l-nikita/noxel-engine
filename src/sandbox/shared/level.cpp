@@ -23,17 +23,9 @@ namespace sandbox
     }
 
     //-----------------------------------------------------------------------------
-    std::shared_ptr<render::Model> Level::CreateCube( float uvScale )
-    {
-        assets::ModelData data;
-        data.Meshes.push_back( MeshBuilder::Get().CreateCube( uvScale ) );
-        return std::make_shared<render::Model>( data );
-    }
-
-    //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    void Level::Load( game::Scene& scene )
+    void Level::Load( game::Scene& scene, const BoxFn& onBox )
     {
         constexpr std::array LEVEL_BOXES = {
             LevelBox{{0.0f, -3.0f, -5.0f}, glm::vec3( 1.0f ), LEVEL_METAL},
@@ -48,8 +40,8 @@ namespace sandbox
             auto& entity = CreateLevelBox( scene, box );
 
             entity.SetScale( box.HalfExtents );
-            entity.AddComponent<game::ModelComponent>( CreateCube( box.UvScale ) )
-                    .SetMaterial( g_Resources->GetMaterial( box.Material ) );
+            if ( onBox )
+                onBox( entity, box );
         }
     }
 }

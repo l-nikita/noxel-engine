@@ -74,7 +74,7 @@ namespace refl
             entt::meta_factory<T>{}.template data<Member>( FieldName<Member>() ).template traits<Flags>( flags );
         }
 
-        // Network the entity even if it has no NET fields
+        // Network the entity even if there are no NET fields in it and its components
         void Networked() { entt::meta_factory<T>{}.template traits<Flags>( NET ); }
     };
 
@@ -93,11 +93,12 @@ namespace refl
 
     //-----------------------------------------------------------------------------
     // Purpose: Visit all fields, including the ones from base classes
+    // Input  : fn - called as fn( field, owner ), owner is the class that declares it
     //-----------------------------------------------------------------------------
     void ForEachField( const Type& type, auto&& fn )
     {
         for ( const auto& [ id, field ]: type.data() )
-            fn( field );
+            fn( field, type );
 
         for ( const auto& [ id, parent ]: type.base() )
             ForEachField( parent, fn );

@@ -51,8 +51,80 @@ namespace game
         bool IsSpawned() const noexcept { return m_spawned; }
         bool IsDestroyed() const noexcept { return m_destroyed; }
 
+        void Spawn()
+        {
+            m_spawned = true;
+
+            const auto count = m_components.size();
+            for ( std::size_t i = 0; i < count; ++i )
+            {
+                if ( auto& comp = m_components[ i ]; !comp->IsRemoved() )
+                    comp->OnSpawn();
+            }
+
+            OnSpawn();
+        }
+
         void Destroy() noexcept { m_destroyed = true; }
 
+        template<std::derived_from<Component> T, typename... Args>
+        T& AddComponent( Args&&... args )
+        {
+            auto comp = std::make_unique<T>(
+                std::forward<Args>( args )...
+            );
+            comp->m_owner = this;
+            comp->m_type = refl::TypeOf<T>();
+
+            T& result = *comp;
+
+            m_components.push_back( std::move( comp ) );
+            RegisterComponent( result );
+            result.OnAttach();
+
+            if ( m_spawned )
+                result.OnSpawn();
+
+            return result;
+        }
+
+        // NOTE: Pointers to the component are valid until the end of the scene update
+        void RemoveComponent( Component& component );
+
+        template<std::derived_from<Component> T>
+        void RemoveComponent()
+        {
+            if ( auto* component = GetComponent<T>() )
+                RemoveComponent( *component );
+        }
+
+        template<std::derived_from<Component> T>
+        T* GetComponent() noexcept
+        {
+            for ( auto& comp: m_components )
+            {
+                if ( auto* result = dynamic_cast<T*>(comp.get()); result && !comp->IsRemoved() )
+                    return result;
+            }
+
+            return nullptr;
+        }
+
+        template<std::derived_from<Component> T>
+        bool HasComponent() noexcept
+        {
+            return GetComponent<T>() != nullptr;
+        }
+
+        // NOTE: Can have removed ones
+        const std::vector<std::unique_ptr<Component>>& GetComponents() const noexcept { return m_components; }
+
+        // Client only. NET fields were changed by the server, first called right after OnSpawn
+        virtual void OnDataChanged()
+        {
+        }
+
+    protected:
         // NOTE: Components get these calls first
         virtual void OnSpawn()
         {
@@ -70,20 +142,17 @@ namespace game
         {
         }
 
-        // Client only. NET fields were changed by the server, first called right after OnSpawn
-        virtual void OnDataChanged()
+    private:
+        void NotifyDestroyed()
         {
-        }
-
-        void Spawn()
-        {
-            m_spawned = true;
-
             const auto count = m_components.size();
             for ( std::size_t i = 0; i < count; ++i )
-                m_components[ i ]->OnSpawn();
+            {
+                if ( auto& comp = m_components[ i ] )
+                    comp->OnDestroy();
+            }
 
-            OnSpawn();
+            OnDestroy();
         }
 
         void Update( float dt )
@@ -110,61 +179,8 @@ namespace game
             OnFixedUpdate( dt );
         }
 
-        void NotifyDestroyed()
-        {
-            const auto count = m_components.size();
-            for ( std::size_t i = 0; i < count; ++i )
-            {
-                if ( auto& comp = m_components[ i ] )
-                    comp->OnDestroy();
-            }
-
-            OnDestroy();
-        }
-
-        template<std::derived_from<Component> T, typename... Args>
-        T& AddComponent( Args&&... args )
-        {
-            auto comp = std::make_unique<T>(
-                std::forward<Args>( args )...
-            );
-            comp->m_owner = this;
-            comp->m_type = refl::TypeOf<T>();
-
-            T& result = *comp;
-
-            m_components.push_back( std::move( comp ) );
-            RegisterComponent( result );
-            result.OnAttach();
-
-            if ( m_spawned )
-                result.OnSpawn();
-
-            return result;
-        }
-
-        template<std::derived_from<Component> T>
-        T* GetComponent() noexcept
-        {
-            for ( auto& comp: m_components )
-            {
-                if ( auto* result = dynamic_cast<T*>(comp.get()) )
-                    return result;
-            }
-
-            return nullptr;
-        }
-
-        template<std::derived_from<Component> T>
-        bool HasComponent() noexcept
-        {
-            return GetComponent<T>() != nullptr;
-        }
-
-        const std::vector<std::unique_ptr<Component>>& GetComponents() const noexcept { return m_components; }
-
-    private:
         void RegisterComponent( Component& component );
+        void DeleteRemovedComponents();
 
     private:
         refl::Type m_type;
@@ -172,6 +188,7 @@ namespace game
         Scene* m_scene = nullptr;
         bool m_spawned = false;
         bool m_destroyed = false;
+        bool m_hasRemovedComponents = false;
 
         std::vector<std::unique_ptr<Component>> m_components;
     };

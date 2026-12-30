@@ -17,6 +17,7 @@ namespace sandbox
     {
     protected:
         void OnStart() override;
+
         game::PlayerInput OnInput() override;
         void OnUpdate( float dt ) override;
 
@@ -27,10 +28,9 @@ namespace sandbox
     private:
         Level m_level;
 
-        render::lighting::Light* m_light1 = nullptr;
-        render::lighting::Light* m_light2 = nullptr;
-        render::lighting::Light* m_light4 = nullptr;
-        render::lighting::Light* m_flashlight = nullptr;
+        game::Entity* m_light1 = nullptr;
+        game::Entity* m_light4 = nullptr;
+        game::Entity* m_flashlight = nullptr;
 
         glm::quat m_flashlightRot = glm::quat();
 

@@ -29,6 +29,38 @@ public:
     int Changes = 0;
 };
 
+// Data on the server, something visible on the client
+class Paint : public game::Component
+{
+public:
+    static void Reflect( refl::Builder<Paint>& type ) { type.Field<&Paint::Color>( refl::NET ); }
+
+    glm::vec3 Color = {};
+};
+
+class C_Paint final : public Paint
+{
+public:
+    static void Reflect( refl::Builder<C_Paint>& type ) { type.Base<Paint>(); }
+    void OnDataChanged() override { ++Changes; }
+
+    int Changes = 0;
+};
+
+// Not registered on the client
+class Forgotten final : public game::Component
+{
+public:
+    static void Reflect( refl::Builder<Forgotten>& type ) { type.Field<&Forgotten::Value>( refl::NET ); }
+
+    int Value = 0;
+};
+
+// No NET fields, the client never hears about it
+class ServerOnly final : public game::Component
+{
+};
+
 struct Person final : game::Entity
 {
     static void Reflect( refl::Builder<Person>& type ) { type.Networked(); }
@@ -72,6 +104,7 @@ struct C_Crate final : game::Entity
     std::string Wrong = "untouched";
 
     glm::vec3 SpawnPosition = {};
+    bool HadHealth = false;
     int Changes = 0;
 
     static void Reflect( refl::Builder<C_Crate>& type )
@@ -87,7 +120,7 @@ struct C_Crate final : game::Entity
         ++Created;
         Last = this;
         SpawnPosition = GetPosition();
-        AddComponent<Health>();
+        HadHealth = HasComponent<Health>();
     }
 
     void OnDataChanged() override { ++Changes; }
@@ -131,6 +164,8 @@ struct TestClient final : game::Client
     {
         RegisterEntity<Person, C_Person>();
         RegisterEntity<Crate, C_Crate>();
+        RegisterComponent<Health>();
+        RegisterComponent<Paint, C_Paint>();
     }
 
     game::PlayerInput OnInput() override { return Controls; }
@@ -192,10 +227,28 @@ static bool TestReplication()
     client.Update( STEP, 1.0f );
     CHECK( C_Crate::Created == 2 && !client.GetScene().GetEntity( first ) );
 
-    // Not registered on the client: reported, but does not break the game
+    // No client class: a plain entity, the same for a plain one with a networked component
+    const auto count = client.GetScene().GetEntities().size();
     server.Create<Unknown>();
+    auto& plain = server.Create<game::Entity>( {5.0f, 0.0f, 0.0f} );
+    plain.AddComponent<Health>().Value = 15;
     app.FixedUpdate( STEP );
-    CHECK( client.GetPlayer() );
+    CHECK( client.GetScene().GetEntities().size() == count + 2 );
+
+    auto& plainCopy = *client.GetScene().GetEntities().back();
+    CHECK( plainCopy.GetComponent<Health>()->Value == 15 && plainCopy.GetScale() == glm::vec3( 1.0f ) );
+
+    plain.SetScale( 3.0f );
+    app.FixedUpdate( STEP );
+    client.Update( STEP, 0.5f );
+    CHECK( IsNear( plainCopy.GetScale(), glm::vec3( 2.0f ) ) );
+    CHECK( IsNear( plainCopy.GetPosition(), {5.0f, 0.0f, 0.0f} ) );
+
+    // Nothing to show anymore
+    plain.RemoveComponent<Health>();
+    app.FixedUpdate( STEP );
+    client.Update( STEP, 1.0f );
+    CHECK( client.GetScene().GetEntities().size() == count + 1 );
 
     // The player can die
     server.Player->Destroy();
@@ -217,12 +270,14 @@ static bool TestFields()
     auto& health = crate.AddComponent<Health>();
     crate.Open = true;
     health.Value = 70;
+    crate.AddComponent<ServerOnly>();
     app.FixedUpdate( STEP );
 
     // The position is known already in OnSpawn, the fields come right after it
     auto& copy = *C_Crate::Last;
     auto& copyHealth = *copy.GetComponent<Health>();
-    CHECK( IsNear( copy.SpawnPosition, {1.0f, 2.0f, 3.0f} ) );
+    CHECK( IsNear( copy.SpawnPosition, {1.0f, 2.0f, 3.0f} ) && copy.HadHealth );
+    CHECK( copy.GetComponents().size() == 1 );
     CHECK( copy.Open && copy.Mass == 5.0f && copy.Changes == 1 );
     CHECK( copyHealth.Value == 70 && copyHealth.Changes == 1 );
 
@@ -233,6 +288,23 @@ static bool TestFields()
     app.FixedUpdate( STEP );
     CHECK( copy.Changes == 1 && copyHealth.Changes == 1 );
 
+    // Added on the fly. Paint on the server is C_Paint here
+    auto& paint = crate.AddComponent<Paint>();
+    paint.Color = {1.0f, 0.0f, 0.0f};
+    app.FixedUpdate( STEP );
+    CHECK( copy.HasComponent<C_Paint>() );
+    auto& copyPaint = *copy.GetComponent<C_Paint>();
+    CHECK( copyPaint.Color == paint.Color && copyPaint.Changes == 1 );
+    paint.Color = {0.0f, 1.0f, 0.0f};
+    app.FixedUpdate( STEP );
+    CHECK( copyPaint.Color == paint.Color && copyPaint.Changes == 2 );
+    CHECK( copy.Changes == 1 && copyHealth.Changes == 1 );
+
+    crate.AddComponent<Forgotten>();
+    app.FixedUpdate( STEP );
+    app.FixedUpdate( STEP );
+    CHECK( copy.GetComponents().size() == 2 && copy.Changes == 1 );
+
     // Only the owner of the changed field is told
     health.Value = 30;
     app.FixedUpdate( STEP );
@@ -242,6 +314,47 @@ static bool TestFields()
     crate.Mass = 6.0f;
     app.FixedUpdate( STEP );
     CHECK( !copy.Open && copy.Mass == 6.0f && copy.Changes == 2 && copyHealth.Changes == 2 );
+
+    app.Shutdown();
+    return true;
+}
+
+static bool TestRemovedComponents()
+{
+    TestApplication app;
+    app.Initialize();
+
+    auto& crate = app.Server->Create<Crate>();
+    crate.AddComponent<Health>().Value = 70;
+    crate.AddComponent<Paint>().Color = {1.0f, 0.0f, 0.0f};
+    app.FixedUpdate( STEP );
+
+    auto& copy = *C_Crate::Last;
+    auto& local = copy.AddComponent<ServerOnly>(); // made by the client, the server can't remove it
+    auto& copyPaint = *copy.GetComponent<C_Paint>();
+    CHECK( copy.HasComponent<Health>() && copyPaint.Changes == 1 );
+
+    // The other component doesn't notice anything
+    crate.RemoveComponent<Health>();
+    app.FixedUpdate( STEP );
+    CHECK( !copy.HasComponent<Health>() );
+    CHECK( copy.GetComponent<C_Paint>() == &copyPaint && copyPaint.Changes == 1 && copy.Changes == 1 );
+
+    // Comes back before the client has drawn a frame
+    crate.AddComponent<Health>().Value = 50;
+    app.FixedUpdate( STEP );
+    CHECK( copy.HasComponent<Health>() && copy.GetComponent<Health>()->Value == 50 );
+
+    // One replaced by another, the number of fields is the same
+    crate.RemoveComponent<Health>();
+    app.FixedUpdate( STEP );
+    crate.RemoveComponent<Paint>();
+    crate.AddComponent<Health>().Value = 20;
+    app.FixedUpdate( STEP );
+    CHECK( !copy.HasComponent<C_Paint>() && copy.GetComponent<Health>()->Value == 20 );
+
+    app.Client->Update( STEP, 1.0f );
+    CHECK( copy.GetComponents().size() == 2 && copy.GetComponent<ServerOnly>() == &local );
 
     app.Shutdown();
     return true;
@@ -282,5 +395,5 @@ static bool TestInput()
 
 int main()
 {
-    return TestReplication() && TestFields() && TestInput() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return TestReplication() && TestFields() && TestRemovedComponents() && TestInput() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

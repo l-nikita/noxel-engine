@@ -4,10 +4,10 @@
 
 #include "engine.hpp"
 #include "window.hpp"
+#include "game/shared/components/lightcomponent.hpp"
 #include "input/iinput.hpp"
 #include "physics/iphysicsworld.hpp"
 #include "renderer/camera.hpp"
-#include "renderer/lighting.hpp"
 #include "shared/buttons.hpp"
 #include "shared/character.hpp"
 
@@ -19,7 +19,7 @@ namespace sandbox
     //
     //-----------------------------------------------------------------------------
     LocalPlayer::LocalPlayer( render::Camera& camera, phys::IPhysicsWorld& physics,
-                              render::lighting::Light& flashlight )
+                              game::LightComponent& flashlight )
         : m_camera( camera ), m_physics( physics ), m_flashlight( flashlight )
     {
     }
@@ -78,7 +78,7 @@ namespace sandbox
         }
 
         if ( g_Input->IsKeyPressed( SDL_SCANCODE_F ) )
-            m_flashlight.Toggle();
+            m_flashlight.m_On = !m_flashlight.m_On;
 
         game::PlayerInput input{.Yaw = m_yaw, .Pitch = m_pitch};
 

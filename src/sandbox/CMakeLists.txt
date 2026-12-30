@@ -3,10 +3,6 @@ add_executable( sandbox
         sandbox.cpp
         sandbox.hpp
 
-        client/entities/c_door.cpp
-        client/entities/c_door.hpp
-        client/entities/c_monkey.cpp
-        client/entities/c_monkey.hpp
         client/entities/c_player.cpp
         client/entities/c_player.hpp
         client/localplayer.cpp
@@ -16,6 +12,8 @@ add_executable( sandbox
 
         server/entities/door.cpp
         server/entities/door.hpp
+        server/entities/lamp.cpp
+        server/entities/lamp.hpp
         server/entities/monkey.cpp
         server/entities/monkey.hpp
         server/entities/player.cpp
@@ -25,7 +23,6 @@ add_executable( sandbox
 
         shared/buttons.hpp
         shared/character.hpp
-        shared/door.hpp
         shared/level.cpp
         shared/level.hpp
 )

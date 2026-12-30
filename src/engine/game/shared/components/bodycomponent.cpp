@@ -1,7 +1,6 @@
-#include "game/shared/components/bodycomponent.hpp"
-
 #include <bit>
 
+#include "game/shared/components/bodycomponent.hpp"
 #include "game/shared/scene.hpp"
 
 namespace game

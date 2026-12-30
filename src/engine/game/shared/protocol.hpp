@@ -40,6 +40,7 @@ namespace game
         std::string Class;
         glm::vec3 Position = glm::vec3( 0.0f );
         glm::quat Rotation = glm::identity<glm::quat>();
+        glm::vec3 Scale = glm::vec3( 1.0f );
         std::vector<FieldState> Fields;
     };
 

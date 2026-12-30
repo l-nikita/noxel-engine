@@ -33,6 +33,7 @@ set( SANDBOX_DIR "${PROJECT_SOURCE_DIR}/src/sandbox" )
 add_executable( sandbox_test
         sandbox_test.cpp
         ${SANDBOX_DIR}/server/entities/door.cpp
+        ${SANDBOX_DIR}/server/entities/lamp.cpp
         ${SANDBOX_DIR}/server/entities/monkey.cpp
         ${SANDBOX_DIR}/server/entities/player.cpp
         ${SANDBOX_DIR}/server/sandboxserver.cpp

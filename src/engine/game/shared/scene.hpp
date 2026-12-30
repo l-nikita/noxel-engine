@@ -71,6 +71,7 @@ namespace game
     private:
         EntityId AllocateId( Entity* entity );
         void RemoveDestroyed();
+        void UnregisterComponent( Component& component );
 
     private:
         struct Slot
