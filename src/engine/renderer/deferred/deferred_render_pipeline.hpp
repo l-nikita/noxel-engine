@@ -1,13 +1,13 @@
 #pragma once
 
 #include <memory>
-#include <vector>
+#include <span>
 
 #include "renderer/camera.hpp"
 #include "renderer/irenderpipeline.hpp"
 #include "renderer/material.hpp"
 #include "renderer/mesh.hpp"
-#include "renderer/modelrenderer.hpp"
+#include "renderer/renderable.hpp"
 #include "renderer/rendersystem.hpp"
 #include "renderer/deferred/passes/geometrypass.hpp"
 #include "renderer/deferred/passes/lightingpass.hpp"
@@ -31,12 +31,10 @@ namespace render::deferred
         SysInit Initialize() override;
         void Shutdown() override;
 
-        void Render() override;
+        void Render( std::span<const Renderable> renderables ) override;
 
         Camera* GetCamera() const override;
         lighting::Manager* GetLightManager() override;
-
-        void AddModel( std::unique_ptr<ModelRenderer> model ) override;
 
     private:
         void SetupSkybox();
@@ -44,8 +42,8 @@ namespace render::deferred
         void ClearBackBuffer( ITextureView* bBuffer, ITextureView* bBufferDepth );
         void SetAndClearGBuffer();
 
-        void DoGeometryPass( const std::vector<ModelRenderer*>& models );
-        void DoShadowPass( IDeviceContext* context, const std::vector<ModelRenderer*>& models );
+        void DoGeometryPass( std::span<const Renderable> renderables );
+        void DoShadowPass( IDeviceContext* context, std::span<const Renderable> renderables );
         void DoLightingPass( IDeviceContext* context, ITextureView* bBuffer );
         void DoSkyPass( IDeviceContext* context, ITextureView* bBuffer );
 
@@ -66,8 +64,6 @@ namespace render::deferred
 
         Diligent::RefCntAutoPtr<ITexture> m_skyboxTex;
         Diligent::RefCntAutoPtr<ITextureView> m_skyboxTexView;
-
-        std::vector<std::unique_ptr<ModelRenderer>> m_models;
 
     private:
         RenderSystem* m_render = nullptr;

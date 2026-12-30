@@ -9,7 +9,8 @@ file( GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
         "input/*.cpp"
         "networking/*.cpp"
         "physics/*.cpp"
-        "server/*.cpp"
+        "game/client/*.cpp"
+        "game/shared/*.cpp"
 )
 
 file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
@@ -23,7 +24,8 @@ file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
         "input/*.hpp"
         "networking/*.hpp"
         "physics/*.hpp"
-        "server/*.hpp"
+        "game/client/*.hpp"
+        "game/shared/*.hpp"
         "common.hpp"
         "common/utils.hpp"
 )

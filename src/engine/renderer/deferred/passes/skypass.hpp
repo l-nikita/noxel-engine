@@ -3,7 +3,6 @@
 #include "assetsystem/shaderdata.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/mesh.hpp"
-#include "renderer/modelrenderer.hpp"
 #include "renderer/deferred/passes/deferredpass.hpp"
 
 namespace render::deferred::passes
@@ -45,6 +44,5 @@ namespace render::deferred::passes
         Diligent::RefCntAutoPtr<IBuffer> m_transformCB;
 
         std::unique_ptr<Mesh> m_cubeMesh;
-        std::unique_ptr<ModelRenderer> m_cubeModel;
     };
 }

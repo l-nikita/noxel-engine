@@ -33,6 +33,28 @@ namespace render
     }
 
     //-----------------------------------------------------------------------------
+    void Mesh::Draw( IDeviceContext* context ) const
+    {
+        IBuffer* vertexBuffers[ ] = {m_vertexBuffer};
+        constexpr std::uint64_t offsets[ ] = {0};
+
+        context->SetVertexBuffers( 0, std::size( vertexBuffers ), vertexBuffers, offsets,
+                                   RESOURCE_STATE_TRANSITION_MODE_TRANSITION, SET_VERTEX_BUFFERS_FLAG_RESET );
+
+        context->SetIndexBuffer( m_indexBuffer, 0, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
+
+        DrawIndexedAttribs drawAttribs;
+        drawAttribs.NumIndices = static_cast<std::uint32_t>(m_indexCount);
+        drawAttribs.IndexType = VT_UINT32;
+
+#ifdef _DEBUG
+        drawAttribs.Flags = DRAW_FLAG_VERIFY_ALL;
+#endif
+
+        context->DrawIndexed( drawAttribs );
+    }
+
+    //-----------------------------------------------------------------------------
     void Mesh::CreateVertexBuffer( IRenderDevice* device, const assets::MeshData& data )
     {
         BufferDesc vbDesc;

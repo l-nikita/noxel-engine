@@ -73,8 +73,6 @@ namespace render::deferred
 
     void DeferredRenderPipeline::Shutdown()
     {
-        m_models.clear();
-
         m_GBuffer.reset();
         m_mainCamera.reset();
     }
@@ -82,24 +80,10 @@ namespace render::deferred
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    void DeferredRenderPipeline::Render()
+    void DeferredRenderPipeline::Render( std::span<const Renderable> renderables )
     {
         auto swapChain = m_render->GetSwapChain();
         auto context = m_render->GetContext();
-
-        std::vector<ModelRenderer*> models;
-        for ( const auto& model: m_models )
-        {
-            if ( model && !HasFlag( model->m_Flags, flags::NO_DRAW ) )
-                models.push_back( model.get() );
-        }
-
-        std::vector<ModelRenderer*> shadowsModels;
-        for ( const auto& model: m_models )
-        {
-            if ( model && !HasFlag( model->m_Flags, flags::NO_SHADOWS ) )
-                shadowsModels.push_back( model.get() );
-        }
 
         ITextureView* bBuffer = swapChain->GetCurrentBackBufferRTV();
         ITextureView* bBufferDepth = swapChain->GetDepthBufferDSV();
@@ -111,8 +95,8 @@ namespace render::deferred
 
         context->SetViewports( 1, &m_viewport, 0, 0 );
 
-        DoGeometryPass( models );
-        DoShadowPass( context, shadowsModels );
+        DoGeometryPass( renderables );
+        DoShadowPass( context, renderables );
         DoLightingPass( context, bBuffer );
         DoSkyPass( context, bBuffer );
 
@@ -165,13 +149,6 @@ namespace render::deferred
     }
 
     //-----------------------------------------------------------------------------
-    void DeferredRenderPipeline::AddModel( std::unique_ptr<ModelRenderer> model )
-    {
-        if ( model )
-            m_models.push_back( std::move( model ) );
-    }
-
-    //-----------------------------------------------------------------------------
     void DeferredRenderPipeline::ClearBackBuffer( ITextureView* bBuffer, ITextureView* bBufferDepth )
     {
         auto context = m_render->GetContext();
@@ -207,19 +184,18 @@ namespace render::deferred
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    void DeferredRenderPipeline::DoGeometryPass( const std::vector<ModelRenderer*>& models )
+    void DeferredRenderPipeline::DoGeometryPass( std::span<const Renderable> renderables )
     {
         passes::GeometryPassContext ctx{
             .GBuffer = m_GBuffer.get(),
             .Camera = m_mainCamera.get(),
-            .ModelRenderers = models,
+            .Renderables = renderables,
         };
         m_geometryPass->Render( ctx );
     }
 
     //-----------------------------------------------------------------------------
-    void DeferredRenderPipeline::DoShadowPass( IDeviceContext* context,
-                                               const std::vector<ModelRenderer*>& models )
+    void DeferredRenderPipeline::DoShadowPass( IDeviceContext* context, std::span<const Renderable> renderables )
     {
         const auto& lights = m_lighting.GetLights();
         for ( auto& [ light, shadowMap ]: lights )
@@ -253,7 +229,7 @@ namespace render::deferred
 
             passes::ShadowPassContext shpc{
                 .Light = light.get(),
-                .ModelRenderers = models
+                .Renderables = renderables
             };
 
             m_shadowPass->Render( shpc );

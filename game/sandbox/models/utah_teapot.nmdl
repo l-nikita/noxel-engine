@@ -1,3 +1,6 @@
 {
-    "source": "utah_teapot.obj"
+    "source": "utah_teapot.obj",
+    "materials": {
+        "default": "materials/tile/marble_012/marble_012.nmt"
+    }
 }

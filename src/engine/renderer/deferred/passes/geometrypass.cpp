@@ -4,6 +4,7 @@
 #include "assetsystem/iassetsystem.hpp"
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"
+#include "renderer/mesh.hpp"
 #include "renderer/shader_cbuffers.hpp"
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 
@@ -48,24 +49,17 @@ namespace render::deferred::passes
             tintData->Emission = 0.0f;
         }
 
-        for ( auto model: ctx.ModelRenderers )
+        for ( const auto& renderable: ctx.Renderables )
         {
-            if ( !model )
+            if ( HasFlag( renderable.Flags, Flags::NO_DRAW ) )
                 continue;
 
-            ApplyTransform( model->GetTransformMatrix(), ctx.Camera );
+            ApplyTransform( renderable.Transform, ctx.Camera );
+            ApplyMaterialParameters( *renderable.MaterialResource );
 
-            for ( std::size_t i = 0; i < model->GetPartCount(); i++ )
-            {
-                const auto* part = model->GetPart( i );
-                const Material& material = *part->MaterialResource;
-
-                ApplyMaterialParameters( material );
-
-                auto binding = GetGeometryBinding( material );
-                context->CommitShaderResources( binding, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
-                model->DrawPart( context, i );
-            }
+            auto binding = GetGeometryBinding( *renderable.MaterialResource );
+            context->CommitShaderResources( binding, RESOURCE_STATE_TRANSITION_MODE_TRANSITION );
+            renderable.MeshResource->Draw( context );
         }
     }
 

@@ -65,6 +65,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable( DiligentCore )
 
+# Diligent disables RTTI in Release for everything that links it, but the engine uses dynamic_cast
+get_target_property( DILIGENT_OPTIONS Diligent-BuildSettings INTERFACE_COMPILE_OPTIONS )
+string( REPLACE "/GR-" "/GR" DILIGENT_OPTIONS "${DILIGENT_OPTIONS}" )
+set_target_properties( Diligent-BuildSettings PROPERTIES INTERFACE_COMPILE_OPTIONS "${DILIGENT_OPTIONS}" )
+
 # ------------------ Settings ------------------
 set( JSON_BuildTests OFF CACHE INTERNAL "" )
 

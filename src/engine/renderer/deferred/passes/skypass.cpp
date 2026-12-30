@@ -50,7 +50,7 @@ namespace render::deferred::passes
 
         UpdateTransform( camera );
 
-        m_cubeModel->DrawPart( context, 0 );
+        m_cubeMesh->Draw( context );
     }
 
     //-----------------------------------------------------------------------------
@@ -137,7 +137,6 @@ namespace render::deferred::passes
         auto cube = MeshBuilder::Get().CreateCube();
 
         m_cubeMesh = std::make_unique<Mesh>( m_render->GetDevice(), cube );
-        m_cubeModel = std::make_unique<ModelRenderer>( m_cubeMesh.get() );
     }
 
     //-----------------------------------------------------------------------------

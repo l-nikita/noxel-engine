@@ -1,24 +1,24 @@
 #pragma once
 
-#include <glm/glm.hpp>
 #include "common.hpp"
+
+namespace JPH
+{
+    class JobSystem;
+    class TempAllocator;
+}
 
 namespace phys
 {
     //-----------------------------------------------------------------------------
-    //
+    // Set up once and shared by all physics worlds. Bodies live in PhysicsWorld
     //-----------------------------------------------------------------------------
     class IPhysics : public ISystem
     {
     public:
-        virtual void Update( float dt ) = 0;
-        virtual void Render() = 0;
-
-        virtual bool IsRunning() = 0;
-
-        virtual glm::vec3 GetGravity() const = 0;
-
-        virtual void FlushPendingDestructions() = 0;
+        // shortcut: not thread-safe, give every world its own if they are ever updated in parallel
+        virtual JPH::TempAllocator& GetTempAllocator() const = 0;
+        virtual JPH::JobSystem& GetJobSystem() const = 0;
     };
 }
 

@@ -5,7 +5,6 @@
 #include "gui/igui.hpp"
 #include "gui/imgui/debug_menu/debug_menu.hpp"
 #include "input/iinput.hpp"
-#include "physics/iphysics.hpp"
 #include "renderer/irenderpipeline.hpp"
 #include "renderer/rendersystem.hpp"
 
@@ -93,7 +92,6 @@ void Engine::FixedUpdate()
     while ( m_accumulator >= cDeltaTime && steps < cMaxSteps )
     {
         m_application->FixedUpdate( cDeltaTime );
-        g_Physics->Update( cDeltaTime );
 
         m_accumulator -= cDeltaTime;
         ++steps;
@@ -108,6 +106,5 @@ void Engine::Render()
         return;
     }
 
-    if ( m_renderPipeline )
-        m_renderPipeline->Render();
+    m_application->Render();
 }

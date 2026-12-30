@@ -2,6 +2,9 @@
 #include <print>
 
 #include "engine/engine.hpp"
+#include "game/client/modelcomponent.hpp"
+#include "game/client/scenerenderer.hpp"
+#include "game/shared/scene.hpp"
 #include "renderer/resourcemanager.hpp"
 
 static int g_ExitCode = EXIT_FAILURE;
@@ -103,12 +106,53 @@ static bool TestModels()
     return true;
 }
 
+static bool TestSceneRenderer()
+{
+    const auto model = g_Resources->GetModel( "two_slots_obj.nmdl" );
+    const auto good = g_Resources->GetMaterial( "good.nmt" );
+    const auto twin = g_Resources->GetMaterial( "twin.nmt" );
+
+    game::Scene scene;
+    game::SceneRenderer renderer;
+
+    auto& entity = scene.CreateEntity<game::Entity>();
+    auto& component = entity.AddComponent<game::ModelComponent>( model );
+    entity.SetPosition( {1.0f, 2.0f, 3.0f} );
+    CHECK( renderer.BuildRenderablesList( scene ).empty() ); // not spawned yet
+
+    entity.Spawn();
+    const auto& items = renderer.BuildRenderablesList( scene );
+    CHECK( items.size() == 2 );
+    CHECK( items[ 0 ].MeshResource == &model->GetParts()[ 0 ].MeshResource );
+    CHECK( items[ 0 ].MaterialResource == twin.get() && items[ 1 ].MaterialResource == good.get() );
+    CHECK( items[ 1 ].Transform[ 3 ] == glm::vec4( 1.0f, 2.0f, 3.0f, 1.0f ) );
+
+    // An override changes one slot of one entity, the shared model stays the same
+    component.SetMaterial( "wall", good );
+    CHECK( renderer.BuildRenderablesList( scene )[ 0 ].MaterialResource == good.get() );
+    CHECK( model->GetParts()[ 0 ].DefaultMaterial == twin );
+
+    component.SetMaterial( twin );
+    renderer.BuildRenderablesList( scene );
+    CHECK( items[ 0 ].MaterialResource == twin.get() && items[ 1 ].MaterialResource == twin.get() );
+
+    component.SetEnabled( false );
+    CHECK( renderer.BuildRenderablesList( scene ).empty() );
+
+    component.SetEnabled( true );
+    entity.Destroy();
+    scene.Update( 0.1f );
+    CHECK( renderer.BuildRenderablesList( scene ).empty() );
+
+    return true;
+}
+
 class ResourcesTest final : public IApplication
 {
 public:
     void Initialize() override
     {
-        if ( TestResources() && TestModels() )
+        if ( TestResources() && TestModels() && TestSceneRenderer() )
             g_ExitCode = EXIT_SUCCESS;
     }
 
@@ -125,6 +169,10 @@ public:
     }
 
     void Update( float ) override { g_Engine->Quit(); }
+
+    void Render() override
+    {
+    }
 };
 
 int main()

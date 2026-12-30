@@ -5,6 +5,7 @@
 #include "assetsystem/utils/meshbuilder.hpp"
 #include "dbg/debug.hpp"
 #include "renderer/factory.hpp"
+#include "renderer/mesh.hpp"
 #include "renderer/shader_cbuffers.hpp"
 
 namespace render::deferred::passes
@@ -43,15 +44,13 @@ namespace render::deferred::passes
             RESOURCE_STATE_TRANSITION_MODE_TRANSITION
         );
 
-        for ( auto model: ctx.ModelRenderers )
+        for ( const auto& renderable: ctx.Renderables )
         {
-            if ( !model )
+            if ( HasFlag( renderable.Flags, Flags::NO_SHADOWS ) )
                 continue;
 
-            ApplyTransform( model->GetTransformMatrix(), ctx.Light );
-
-            for ( std::size_t i = 0; i < model->GetPartCount(); ++i )
-                model->DrawPart( context, i );
+            ApplyTransform( renderable.Transform, ctx.Light );
+            renderable.MeshResource->Draw( context );
         }
     }
 

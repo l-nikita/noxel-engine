@@ -1,8 +1,10 @@
 #pragma once
 
+#include <span>
+
 #include "assetsystem/shaderdata.hpp"
 #include "renderer/lighting.hpp"
-#include "renderer/modelrenderer.hpp"
+#include "renderer/renderable.hpp"
 #include "renderer/deferred/passes/deferredpass.hpp"
 
 namespace render::deferred::passes
@@ -13,7 +15,7 @@ namespace render::deferred::passes
     struct ShadowPassContext
     {
         lighting::Light* Light;
-        const std::vector<ModelRenderer*>& ModelRenderers;
+        std::span<const Renderable> Renderables;
     };
 
     //-----------------------------------------------------------------------------

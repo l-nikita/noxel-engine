@@ -1,3 +1,6 @@
 {
-    "source": "monkey_smooth.glb"
+    "source": "monkey_smooth.glb",
+    "materials": {
+        "default": "materials/metal/diamond_plate_007d/diamond_plate_007d.nmt"
+    }
 }

@@ -12,12 +12,13 @@
 
 #include "engine.hpp"
 #include "window.hpp"
+#include "game/client/modelcomponent.hpp"
+#include "game/shared/entity.hpp"
 #include "input/iinput.hpp"
-#include "physics/physics.hpp"
-#include "physics/physics_renderer.hpp"
+#include "physics/iphysics.hpp"
+#include "physics/physicsworld.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/lighting.hpp"
-#include "renderer/modelrenderer.hpp"
 #include "renderer/flags.hpp"
 
 constexpr auto SENSITIVITY = 0.15f;
@@ -36,10 +37,10 @@ constexpr auto CHARACTER_COYOTE_TIME = 0.1f;
 class Player final : public Transformable<Player>
 {
 public:
-    render::ModelRenderer* m_Model = nullptr;
+    game::ModelComponent* m_Model = nullptr;
 
-    explicit Player( render::Camera* camera )
-        : m_Camera( camera )
+    Player( render::Camera* camera, phys::PhysicsWorld& physics )
+        : m_Camera( camera ), m_physics( physics )
     {
         static_assert( CHARACTER_HEIGHT > 2.0f * CHARACTER_RADIUS );
 
@@ -53,7 +54,7 @@ public:
         settings->mSupportingVolume = JPH::Plane( JPH::Vec3::sAxisY(), -CHARACTER_RADIUS );
 
         m_character = new JPH::CharacterVirtual( settings, JPH::RVec3( 0.0f, 1.0f, 0.0f ), JPH::Quat::sIdentity(),
-                                                 phys::GetPhysics()->GetSystem() );
+                                                 m_physics.GetSystem() );
         m_character->SetUp( JPH::Vec3( 0, 1, 0 ) );
 
         m_previousCharacterPosition = utils::GLM_Vec3_JPH( m_character->GetPosition() );
@@ -122,7 +123,7 @@ public:
                 utils::JPH_Vec3_GLM( rayDir * targetDistance )
             );
 
-            if ( Raycast( phys::GetPhysics()->GetSystem(), ray, hit ) )
+            if ( Raycast( m_physics.GetSystem(), ray, hit ) )
                 eyePos += rayDir * ( targetDistance * ( hit.mFraction ) );
             else
                 eyePos += rayDir * targetDistance;
@@ -234,7 +235,7 @@ public:
             m_coyoteTimeRemaining = 0.0f;
         }
 
-        velocity += g_Physics->GetGravity() * CHARACTER_GRAVITY_SCALE * dt;
+        velocity += m_physics.GetGravity() * CHARACTER_GRAVITY_SCALE * dt;
         m_character->SetLinearVelocity( utils::JPH_Vec3_GLM( velocity ) );
 
         SetPosition( utils::GLM_Vec3_JPH( m_character->GetPosition() ) );
@@ -260,7 +261,7 @@ public:
             utils::JPH_Vec3_GLM( m_Camera->Forward() ) * 5
         );
 
-        if ( Raycast( phys::GetPhysics()->GetSystem(), ray, hit ) )
+        if ( Raycast( m_physics.GetSystem(), ray, hit ) )
             HitPos = utils::GLM_Vec3_JPH( ray.GetPointOnRay( hit.mFraction ) );
         else
             HitPos = StartPos + m_Camera->Forward() * 5.0f;
@@ -332,15 +333,15 @@ public:
     {
         const JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
         m_character->ExtendedUpdate( dt,
-                                     CHARACTER_GRAVITY_SCALE * glm::length( g_Physics->GetGravity() ) *
+                                     CHARACTER_GRAVITY_SCALE * glm::length( m_physics.GetGravity() ) *
                                      -m_character->GetUp(),
                                      updateSettings,
-                                     phys::GetPhysics()->GetSystem()->GetDefaultBroadPhaseLayerFilter(
+                                     m_physics.GetSystem()->GetDefaultBroadPhaseLayerFilter(
                                          phys::Layers::MOVING ),
-                                     phys::GetPhysics()->GetSystem()->GetDefaultLayerFilter( phys::Layers::MOVING ),
+                                     m_physics.GetSystem()->GetDefaultLayerFilter( phys::Layers::MOVING ),
                                      {},
                                      {},
-                                     *phys::GetPhysics()->GetTempAllocator() );
+                                     g_Physics->GetTempAllocator() );
     }
 
     void Draw() const
@@ -356,13 +357,12 @@ public:
         auto prev = m_previousCharacterPosition + offset;
         auto cur = m_currentCharacterPosition + offset;
 
-        m_Model->SetPosition( glm::mix( prev, cur,
-                                        g_Engine->FixedAlpha() ) );
+        m_Model->GetOwner().SetPosition( glm::mix( prev, cur, g_Engine->FixedAlpha() ) );
 
         if ( m_curCameraMode == FIRST_PERSON )
-            m_Model->m_Flags |= render::flags::NO_DRAW;
+            m_Model->m_Flags |= render::Flags::NO_DRAW;
         else
-            m_Model->m_Flags &= ~render::flags::NO_DRAW;
+            m_Model->m_Flags &= ~render::Flags::NO_DRAW;
 
         // Gizmos::Box( HitPos, glm::quat(), glm::vec3( 0.0f, 0.0f, 0.0f ), glm::vec3( 0.1f, 0.1f, 0.1f ) );
         // Gizmos::Line( StartPos, HitPos );
@@ -372,6 +372,8 @@ public:
     render::lighting::Light* m_Flashlight = nullptr;
 
 private:
+    phys::PhysicsWorld& m_physics;
+
     float m_yaw = 0.0f;
     float m_pitch = 0.0f;
 

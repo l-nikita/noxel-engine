@@ -19,6 +19,8 @@ namespace render
         IBuffer* GetIndexBuffer() const;
         std::size_t GetIndexCount() const;
 
+        void Draw( IDeviceContext* context ) const;
+
     private:
         Diligent::RefCntAutoPtr<IBuffer> m_vertexBuffer;
         Diligent::RefCntAutoPtr<IBuffer> m_indexBuffer;

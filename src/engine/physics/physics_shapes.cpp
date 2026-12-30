@@ -1,4 +1,4 @@
-#include "physics.hpp"
+#include "physics/physicsworld.hpp"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
@@ -11,7 +11,7 @@ namespace phys
 {
     using namespace JPH;
 
-    BodyID JoltPhysics::CreateShapeBox(
+    BodyID PhysicsWorld::CreateShapeBox(
         const RVec3& pos,
         const Quat& quat,
         const RVec3& offset,
@@ -24,15 +24,15 @@ namespace phys
         const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quatOffset, settings );
         const auto result = offsetShapeSettings.Create();
 
-        auto& body_interface = GetPhysics()->GetSystem()->GetBodyInterface();
+        auto& body_interface = m_system.GetBodyInterface();
         const BodyCreationSettings bodySettings( result.Get(), pos, quat, motionType, layer );
 
         const auto bodyID = body_interface.CreateAndAddBody( bodySettings, activation );
-        GetPhysics()->m_bodiesIDs.push_back( bodyID );
+        m_bodiesIDs.push_back( bodyID );
         return bodyID;
     }
 
-    BodyID JoltPhysics::CreateShapeSphere(
+    BodyID PhysicsWorld::CreateShapeSphere(
         const RVec3& pos,
         const Quat& quat,
         const RVec3& offset,
@@ -45,11 +45,11 @@ namespace phys
         const RotatedTranslatedShapeSettings offsetShapeSettings( offset, quatOffset, settings );
         const auto result = offsetShapeSettings.Create();
 
-        auto& body_interface = GetPhysics()->GetSystem()->GetBodyInterface();
+        auto& body_interface = m_system.GetBodyInterface();
         const BodyCreationSettings bodySettings( result.Get(), pos, quat, motionType, layer );
 
         const auto bodyID = body_interface.CreateAndAddBody( bodySettings, activation );
-        GetPhysics()->m_bodiesIDs.push_back( bodyID );
+        m_bodiesIDs.push_back( bodyID );
         return bodyID;
     }
 }

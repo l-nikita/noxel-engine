@@ -3,8 +3,6 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Renderer/DebugRendererSimple.h>
 
-#include "physics.hpp"
-
 namespace phys
 {
     class PhysicsDebugRenderer : public JPH::DebugRendererSimple

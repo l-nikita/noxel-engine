@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include <span>
 
 #include "common.hpp"
 
@@ -14,7 +14,7 @@ namespace render
     //-----------------------------------------------------------------------------
 
     class Camera;
-    class ModelRenderer;
+    struct Renderable;
 
     //-----------------------------------------------------------------------------
     //
@@ -22,12 +22,10 @@ namespace render
     class IRenderPipeline : public ISystem
     {
     public:
-        virtual void Render() = 0;
+        virtual void Render( std::span<const Renderable> renderables ) = 0;
 
         virtual Camera* GetCamera() const = 0;
         virtual lighting::Manager* GetLightManager() = 0;
-
-        virtual void AddModel( std::unique_ptr<ModelRenderer> model ) = 0;
     };
 }
 
