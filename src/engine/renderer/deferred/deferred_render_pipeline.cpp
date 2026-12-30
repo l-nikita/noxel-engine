@@ -143,8 +143,8 @@ namespace render::deferred
         if ( !skyboxMat )
             FATAL_ERROR( "Skybox material not found", cmd::RENDERING );
 
-        m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
-        //m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
+        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
+        m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
         m_skyboxTexView = m_skyboxTex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE );
     }
 

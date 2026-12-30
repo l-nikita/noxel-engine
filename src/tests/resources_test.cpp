@@ -2,8 +2,8 @@
 #include <print>
 
 #include "engine/engine.hpp"
-#include "game/client/modelcomponent.hpp"
-#include "game/client/scenerenderer.hpp"
+#include "../engine/game/client/components/modelcomponent.hpp"
+#include "../engine/game/client/render/scenerenderer.hpp"
 #include "game/shared/scene.hpp"
 #include "renderer/resourcemanager.hpp"
 

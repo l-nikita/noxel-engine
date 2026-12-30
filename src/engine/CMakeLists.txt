@@ -9,8 +9,7 @@ file( GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
         "input/*.cpp"
         "networking/*.cpp"
         "physics/*.cpp"
-        "game/client/*.cpp"
-        "game/shared/*.cpp"
+        "game/*.cpp"
 )
 
 file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
@@ -24,8 +23,8 @@ file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
         "input/*.hpp"
         "networking/*.hpp"
         "physics/*.hpp"
-        "game/client/*.hpp"
-        "game/shared/*.hpp"
+        "reflection/*.hpp"
+        "game/*.hpp"
         "common.hpp"
         "common/utils.hpp"
 )
@@ -56,6 +55,7 @@ target_link_libraries( engine PUBLIC
         nlohmann_json::nlohmann_json
         imgui::imgui
         Boost::uuid
+        EnTT::EnTT
         tinyobjloader::tinyobjloader
 
         Diligent-BuildSettings

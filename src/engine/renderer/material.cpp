@@ -1,11 +1,7 @@
-
 #include "renderer/material.hpp"
-
-#include <ranges>
-
-#include "renderer/resourcemanager.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "assetsystem/shaderdata.hpp"
+#include "renderer/resourcemanager.hpp"
 
 namespace render
 {

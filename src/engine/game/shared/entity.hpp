@@ -34,13 +34,46 @@ namespace game
         friend class Scene;
 
     public:
+        Entity() = default;
+        Entity( const Entity& ) = delete;
+        Entity& operator=( const Entity& ) = delete;
         virtual ~Entity() = default;
+
+        // Redeclare this in your class to describe its fields
+        static void Reflect( auto& )
+        {
+        }
+
+        const refl::Type& GetType() const noexcept { return m_type; }
 
         EntityId GetId() const noexcept { return m_id; }
         Scene& GetScene() const noexcept { return *m_scene; }
         bool IsSpawned() const noexcept { return m_spawned; }
+        bool IsDestroyed() const noexcept { return m_destroyed; }
 
         void Destroy() noexcept { m_destroyed = true; }
+
+        // NOTE: Components get these calls first
+        virtual void OnSpawn()
+        {
+        }
+
+        virtual void OnUpdate( float dt )
+        {
+        }
+
+        virtual void OnFixedUpdate( float dt )
+        {
+        }
+
+        virtual void OnDestroy()
+        {
+        }
+
+        // Client only. NET fields were changed by the server, first called right after OnSpawn
+        virtual void OnDataChanged()
+        {
+        }
 
         void Spawn()
         {
@@ -49,6 +82,8 @@ namespace game
             const auto count = m_components.size();
             for ( std::size_t i = 0; i < count; ++i )
                 m_components[ i ]->OnSpawn();
+
+            OnSpawn();
         }
 
         void Update( float dt )
@@ -59,6 +94,8 @@ namespace game
                 if ( auto& comp = m_components[ i ]; comp->IsEnabled() )
                     comp->OnUpdate( dt );
             }
+
+            OnUpdate( dt );
         }
 
         void FixedUpdate( float dt )
@@ -69,9 +106,11 @@ namespace game
                 if ( auto& comp = m_components[ i ]; comp->IsEnabled() )
                     comp->OnFixedUpdate( dt );
             }
+
+            OnFixedUpdate( dt );
         }
 
-        void OnDestroy()
+        void NotifyDestroyed()
         {
             const auto count = m_components.size();
             for ( std::size_t i = 0; i < count; ++i )
@@ -79,6 +118,8 @@ namespace game
                 if ( auto& comp = m_components[ i ] )
                     comp->OnDestroy();
             }
+
+            OnDestroy();
         }
 
         template<std::derived_from<Component> T, typename... Args>
@@ -88,6 +129,7 @@ namespace game
                 std::forward<Args>( args )...
             );
             comp->m_owner = this;
+            comp->m_type = refl::TypeOf<T>();
 
             T& result = *comp;
 
@@ -119,10 +161,13 @@ namespace game
             return GetComponent<T>() != nullptr;
         }
 
+        const std::vector<std::unique_ptr<Component>>& GetComponents() const noexcept { return m_components; }
+
     private:
         void RegisterComponent( Component& component );
 
     private:
+        refl::Type m_type;
         EntityId m_id;
         Scene* m_scene = nullptr;
         bool m_spawned = false;

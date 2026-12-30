@@ -1,4 +1,4 @@
-#include "game/shared/bodycomponent.hpp"
+#include "game/shared/components/bodycomponent.hpp"
 
 #include <bit>
 
@@ -44,7 +44,6 @@ namespace game
         if ( !m_body || m_desc.Type != phys::BodyType::DYNAMIC )
             return;
 
-        // shortcut: moves in physics steps, interpolate on the client when it gets its own scene
         const auto& physics = GetScene().GetPhysics();
         auto& entity = GetOwner();
 

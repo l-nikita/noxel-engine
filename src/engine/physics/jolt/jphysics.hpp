@@ -26,7 +26,7 @@ namespace phys
 
         std::unique_ptr<IPhysicsWorld> CreateWorld() override;
 
-        // shortcut: not thread-safe, give every world its own if they are ever updated in parallel
+        // FIXME: Not thread-safe! Every world needs its own if we ever update them in parallel
         JPH::TempAllocator& GetTempAllocator() const
         {
             return *m_tempAllocator;

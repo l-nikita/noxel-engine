@@ -1,5 +1,7 @@
 #pragma once
 
+#include "reflection/reflection.hpp"
+
 namespace game
 {
     //-----------------------------------------------------------------------------
@@ -16,6 +18,13 @@ namespace game
 
     public:
         virtual ~Component() = default;
+
+        // Redeclare this in your class to describe its fields
+        static void Reflect( auto& )
+        {
+        }
+
+        const refl::Type& GetType() const noexcept { return m_type; }
 
         Entity& GetOwner() const noexcept;
         Scene& GetScene() const noexcept;
@@ -43,7 +52,13 @@ namespace game
         {
         }
 
+        // Client only
+        virtual void OnDataChanged()
+        {
+        }
+
     private:
+        refl::Type m_type;
         Entity* m_owner = nullptr;
         bool m_enabled = true;
     };

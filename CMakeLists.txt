@@ -47,6 +47,7 @@ find_package( Stb REQUIRED )
 find_path( TINYGLTF_INCLUDE_DIRS "tiny_gltf.h" )
 find_package( tinyobjloader REQUIRED CONFIG )
 find_package( boost_uuid REQUIRED CONFIG )
+find_package( EnTT REQUIRED CONFIG )
 #find_package(Tracy CONFIG REQUIRED)
 
 set( DILIGENT_BUILD_TESTS OFF CACHE BOOL "" FORCE )

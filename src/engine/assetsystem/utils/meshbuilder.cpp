@@ -56,6 +56,14 @@ namespace assets::utils
         return cubeData;
     }
 
+    ModelData MeshBuilder::CreateCubeModel( float uvScale )
+    {
+        ModelData data;
+        data.Meshes.push_back( CreateCube() );
+
+        return data;
+    }
+
     void MeshBuilder::CalculateTangents( std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices )
     {
         for ( auto& v: vertices )
@@ -64,7 +72,7 @@ namespace assets::utils
             v.Bitangent = glm::vec3( 0.0f );
         }
 
-        for ( size_t i = 0; i + 2 < indices.size(); i += 3 )
+        for ( std::size_t i = 0; i + 2 < indices.size(); i += 3 )
         {
             Vertex& v0 = vertices[ indices[ i + 0 ] ];
             Vertex& v1 = vertices[ indices[ i + 1 ] ];

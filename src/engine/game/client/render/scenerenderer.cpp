@@ -1,6 +1,5 @@
-#include "game/client/scenerenderer.hpp"
-
-#include "game/client/modelcomponent.hpp"
+#include "game/client/render/scenerenderer.hpp"
+#include "game/client/components/modelcomponent.hpp"
 #include "game/shared/scene.hpp"
 #include "renderer/irenderpipeline.hpp"
 

@@ -4,8 +4,8 @@
 #include <memory>
 #include <print>
 
-#include "game/shared/bodycomponent.hpp"
 #include "game/shared/scene.hpp"
+#include "game/shared/components/bodycomponent.hpp"
 #include "physics/jolt/jphysics.hpp"
 
 #define CHECK(expr)                                               \

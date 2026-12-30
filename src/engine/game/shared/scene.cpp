@@ -4,7 +4,7 @@
 #include <cassert>
 #include <iterator>
 
-#include "game/shared/bodycomponent.hpp"
+#include "components/bodycomponent.hpp"
 #include "physics/iphysics.hpp"
 #include "physics/iphysicsworld.hpp"
 
@@ -20,7 +20,7 @@ namespace game
         const auto count = m_entities.size();
         for ( std::size_t i = 0; i < count; ++i )
         {
-            m_entities[ i ]->OnDestroy();
+            m_entities[ i ]->NotifyDestroyed();
         }
     }
 
@@ -117,7 +117,7 @@ namespace game
 
         for ( const auto& ent: removed )
         {
-            ent->OnDestroy();
+            ent->NotifyDestroyed();
 
             for ( const auto& comp: ent->m_components )
             {

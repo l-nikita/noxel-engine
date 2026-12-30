@@ -97,6 +97,33 @@ int main()
         CHECK( ( log == Log{"attach", "spawn", "fixed", "update", "destroy"} ) );
     }
 
+    // An entity gets the same calls after its components, a component added in OnSpawn is spawned once
+    {
+        static Log log;
+        struct Lamp final : game::Entity
+        {
+            void OnSpawn() override
+            {
+                log.emplace_back( "lamp spawn" );
+                AddComponent<Recorder>( log );
+            }
+            void OnUpdate( float ) override { log.emplace_back( "lamp update" ); }
+            void OnFixedUpdate( float ) override { log.emplace_back( "lamp fixed" ); }
+            void OnDestroy() override { log.emplace_back( "lamp destroy" ); }
+        };
+
+        game::Scene scene;
+        auto& lamp = scene.CreateEntity<Lamp>();
+        lamp.Spawn();
+        CHECK( scene.GetEntities().size() == 1 );
+        scene.FixedUpdate( 0.1f );
+        scene.Update( 0.1f );
+        lamp.Destroy();
+        scene.Update( 0.1f );
+        CHECK( ( log == Log{"lamp spawn", "attach", "spawn", "fixed", "lamp fixed", "update", "lamp update",
+                            "destroy", "lamp destroy"} ) );
+    }
+
     // A component added to a spawned entity is spawned too
     {
         Log log;

@@ -1,4 +1,4 @@
-#include "game/client/modelcomponent.hpp"
+#include "game/client/components/modelcomponent.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -25,7 +25,7 @@ namespace game
     {
         m_model = g_Resources->GetModel( modelPath );
         assert( m_model );
-        
+
         for ( const auto& part: m_model->GetParts() )
             m_materials.push_back( part.DefaultMaterial );
     }

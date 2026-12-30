@@ -33,6 +33,7 @@ namespace game
         T& CreateEntity()
         {
             auto ent = std::make_unique<T>();
+            ent->m_type = refl::TypeOf<T>();
             ent->m_scene = this;
             ent->m_id = AllocateId( ent.get() );
 
@@ -42,11 +43,14 @@ namespace game
             return result;
         }
 
-        // nullptr if the entity is destroyed
+        // Returns NULL if the entity is gone
         Entity* GetEntity( EntityId id ) const noexcept;
 
-        // All components of exactly this type, derived ones are not included.
-        // Do not add components of the same type while iterating
+        // NOTE: Don't create entities while iterating
+        const std::vector<std::unique_ptr<Entity>>& GetEntities() const noexcept { return m_entities; }
+
+        // Exact type only, derived classes are not included
+        // NOTE: Don't add components of the same type while iterating
         template<std::derived_from<Component> T>
         auto GetComponents() const
         {
@@ -61,7 +65,7 @@ namespace game
             } );
         }
 
-        // Created on the first call, a scene without physics costs nothing
+        // Created on first use
         phys::IPhysicsWorld& GetPhysics();
 
     private:
