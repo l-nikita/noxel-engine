@@ -5,6 +5,7 @@ namespace game
     //-----------------------------------------------------------------------------
 
     class Entity;
+    class Scene;
 
     //-----------------------------------------------------------------------------
     //
@@ -16,7 +17,8 @@ namespace game
     public:
         virtual ~Component() = default;
 
-        Entity& GetOwner() const noexcept { return *m_owner; }
+        Entity& GetOwner() const noexcept;
+        Scene& GetScene() const noexcept;
 
         bool IsEnabled() const noexcept { return m_enabled; }
         void SetEnabled( bool enabled ) { m_enabled = enabled; }

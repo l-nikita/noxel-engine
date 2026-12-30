@@ -1,5 +1,5 @@
-#include "physics.hpp"
-#include "physics_renderer.hpp"
+#include "physics/jolt/jphysics.hpp"
+#include "jphysics_renderer.hpp"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
@@ -14,6 +14,7 @@
 #include <thread>
 
 #include "dbg/debug.hpp"
+#include "physics/jolt/jphysicsworld.hpp"
 
 namespace phys
 {
@@ -86,5 +87,13 @@ namespace phys
         Factory::sInstance = nullptr;
 
         delete m_debugRenderer;
+    }
+
+    //-----------------------------------------------------------------------------
+    //
+    //-----------------------------------------------------------------------------
+    std::unique_ptr<IPhysicsWorld> JoltPhysics::CreateWorld()
+    {
+        return std::make_unique<JPhysicsWorld>( *this );
     }
 }

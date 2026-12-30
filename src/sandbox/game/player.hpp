@@ -2,24 +2,18 @@
 
 #include <algorithm>
 #include <limits>
+#include <memory>
 #include <print>
-#include <Jolt/Jolt.h>
-#include <Jolt/Physics/Character/CharacterVirtual.h>
-#include <Jolt/Physics/Collision/CastResult.h>
-#include <Jolt/Physics/Collision/RayCast.h>
-#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
-#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 
 #include "engine.hpp"
 #include "window.hpp"
 #include "game/client/modelcomponent.hpp"
 #include "game/shared/entity.hpp"
 #include "input/iinput.hpp"
-#include "physics/iphysics.hpp"
-#include "physics/physicsworld.hpp"
+#include "physics/iphysicsworld.hpp"
 #include "renderer/camera.hpp"
-#include "renderer/lighting.hpp"
 #include "renderer/flags.hpp"
+#include "renderer/lighting.hpp"
 
 constexpr auto SENSITIVITY = 0.15f;
 constexpr auto CHARACTER_RADIUS = 0.3f;
@@ -39,25 +33,15 @@ class Player final : public Transformable<Player>
 public:
     game::ModelComponent* m_Model = nullptr;
 
-    Player( render::Camera* camera, phys::PhysicsWorld& physics )
+    Player( render::Camera* camera, phys::IPhysicsWorld& physics )
         : m_Camera( camera ), m_physics( physics )
     {
         static_assert( CHARACTER_HEIGHT > 2.0f * CHARACTER_RADIUS );
 
-        const JPH::Ref settings = new JPH::CharacterVirtualSettings();
-        settings->mShape = JPH::RotatedTranslatedShapeSettings(
-            JPH::Vec3( 0.0f, 0.5f * CHARACTER_HEIGHT, 0.0f ),
-            JPH::Quat::sIdentity(),
-            new JPH::CapsuleShape( 0.5f * ( CHARACTER_HEIGHT - 2.0f * CHARACTER_RADIUS ),
-                                   CHARACTER_RADIUS )
-        ).Create().Get();
-        settings->mSupportingVolume = JPH::Plane( JPH::Vec3::sAxisY(), -CHARACTER_RADIUS );
+        m_character = m_physics.CreateCharacter( {.Radius = CHARACTER_RADIUS, .Height = CHARACTER_HEIGHT},
+                                                 {0.0f, 1.0f, 0.0f} );
 
-        m_character = new JPH::CharacterVirtual( settings, JPH::RVec3( 0.0f, 1.0f, 0.0f ), JPH::Quat::sIdentity(),
-                                                 m_physics.GetSystem() );
-        m_character->SetUp( JPH::Vec3( 0, 1, 0 ) );
-
-        m_previousCharacterPosition = utils::GLM_Vec3_JPH( m_character->GetPosition() );
+        m_previousCharacterPosition = m_character->GetPosition();
         m_currentCharacterPosition = m_previousCharacterPosition;
     }
 
@@ -117,14 +101,8 @@ public:
             constexpr auto targetDistance = 3.0f;
             const glm::vec3 rayDir = m_Camera->Backward();
 
-            JPH::RayCastResult hit;
-            const JPH::RRayCast ray(
-                utils::JPH_Vec3_GLM( eyePos ),
-                utils::JPH_Vec3_GLM( rayDir * targetDistance )
-            );
-
-            if ( Raycast( m_physics.GetSystem(), ray, hit ) )
-                eyePos += rayDir * ( targetDistance * ( hit.mFraction ) );
+            if ( const auto hit = m_physics.Raycast( eyePos, eyePos + rayDir * targetDistance ) )
+                eyePos = hit->Position;
             else
                 eyePos += rayDir * targetDistance;
         }
@@ -161,7 +139,7 @@ public:
 
     bool IsOnGround() const
     {
-        return m_character->GetGroundState() == JPH::CharacterVirtual::EGroundState::OnGround;
+        return m_character->IsOnGround();
     }
 
     static glm::vec3 MoveTowards( const glm::vec3& current, const glm::vec3& target, const float maxDelta )
@@ -185,13 +163,11 @@ public:
 
     void UpdateMovement( float dt )
     {
-        m_character->UpdateGroundVelocity();
-
-        const auto up = utils::GLM_Vec3_JPH( m_character->GetUp() );
-        const auto currentVelocity = utils::GLM_Vec3_JPH( m_character->GetLinearVelocity() );
+        constexpr auto up = TRANSFORM_UP;
+        const auto currentVelocity = m_character->GetLinearVelocity();
         const auto currentVerticalVelocity = glm::dot( currentVelocity, up ) * up;
         const auto currentHorizontalVelocity = currentVelocity - currentVerticalVelocity;
-        const auto groundVelocity = utils::GLM_Vec3_JPH( m_character->GetGroundVelocity() );
+        const auto groundVelocity = m_character->GetGroundVelocity();
         const auto groundVerticalVelocity = glm::dot( groundVelocity, up ) * up;
         const auto groundHorizontalVelocity = groundVelocity - groundVerticalVelocity;
         const auto movingTowardsGround = glm::dot( currentVerticalVelocity - groundVerticalVelocity, up ) < 0.1f;
@@ -236,35 +212,19 @@ public:
         }
 
         velocity += m_physics.GetGravity() * CHARACTER_GRAVITY_SCALE * dt;
-        m_character->SetLinearVelocity( utils::JPH_Vec3_GLM( velocity ) );
+        m_character->SetLinearVelocity( velocity );
 
-        SetPosition( utils::GLM_Vec3_JPH( m_character->GetPosition() ) );
-    }
-
-    bool Raycast(
-        const JPH::PhysicsSystem* physicsSystem,
-        const JPH::RRayCast& ray,
-        JPH::RayCastResult& hit
-    )
-    {
-        return physicsSystem->GetNarrowPhaseQuery()
-                .CastRay( ray, hit );
+        SetPosition( m_character->GetPosition() );
     }
 
     void UpdateAimRay()
     {
         StartPos = m_Camera->GetPosition();
 
-        JPH::RayCastResult hit;
-        const JPH::RRayCast ray(
-            utils::JPH_Vec3_GLM( StartPos ),
-            utils::JPH_Vec3_GLM( m_Camera->Forward() ) * 5
-        );
+        HitPos = StartPos + m_Camera->Forward() * 5.0f;
 
-        if ( Raycast( m_physics.GetSystem(), ray, hit ) )
-            HitPos = utils::GLM_Vec3_JPH( ray.GetPointOnRay( hit.mFraction ) );
-        else
-            HitPos = StartPos + m_Camera->Forward() * 5.0f;
+        if ( const auto hit = m_physics.Raycast( StartPos, HitPos ) )
+            HitPos = hit->Position;
     }
 
     void Update()
@@ -326,22 +286,12 @@ public:
         m_previousCharacterPosition = m_currentCharacterPosition;
         UpdateMovement( dt );
         UpdatePhysics( dt );
-        m_currentCharacterPosition = utils::GLM_Vec3_JPH( m_character->GetPosition() );
+        m_currentCharacterPosition = m_character->GetPosition();
     }
 
     void UpdatePhysics( float dt ) const
     {
-        const JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
-        m_character->ExtendedUpdate( dt,
-                                     CHARACTER_GRAVITY_SCALE * glm::length( m_physics.GetGravity() ) *
-                                     -m_character->GetUp(),
-                                     updateSettings,
-                                     m_physics.GetSystem()->GetDefaultBroadPhaseLayerFilter(
-                                         phys::Layers::MOVING ),
-                                     m_physics.GetSystem()->GetDefaultLayerFilter( phys::Layers::MOVING ),
-                                     {},
-                                     {},
-                                     g_Physics->GetTempAllocator() );
+        m_character->Update( dt, m_physics.GetGravity() * CHARACTER_GRAVITY_SCALE );
     }
 
     void Draw() const
@@ -372,7 +322,7 @@ public:
     render::lighting::Light* m_Flashlight = nullptr;
 
 private:
-    phys::PhysicsWorld& m_physics;
+    phys::IPhysicsWorld& m_physics;
 
     float m_yaw = 0.0f;
     float m_pitch = 0.0f;
@@ -385,7 +335,7 @@ private:
     };
 
     CameraMode m_curCameraMode = FIRST_PERSON;
-    JPH::Ref<JPH::CharacterVirtual> m_character;
+    std::unique_ptr<phys::ICharacter> m_character;
 
     float m_jumpBufferRemaining = 0.0f;
     float m_coyoteTimeRemaining = 0.0f;

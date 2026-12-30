@@ -3,8 +3,6 @@
 #include <memory>
 
 #include <glm/gtc/quaternion.hpp>
-#include <Jolt/Jolt.h>
-#include <Jolt/Physics/Body/BodyID.h>
 
 #include "engine/iapplication.hpp"
 #include "game/client/scenerenderer.hpp"
@@ -28,7 +26,6 @@ public:
     void Render() override;
 
 private:
-    void SetupBodies();
     void SetupModels();
     void SetupLights();
     void SetupPlayer();
@@ -50,6 +47,4 @@ private:
     render::lighting::Light* m_flashlight = nullptr;
 
     glm::quat m_flashlightRot = glm::quat();
-
-    JPH::BodyID m_orbitBody;
 };

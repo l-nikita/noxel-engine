@@ -19,6 +19,7 @@ namespace game
         render::Flags m_Flags = render::Flags::NONE;
 
         explicit ModelComponent( std::shared_ptr<render::Model> model );
+        explicit ModelComponent( const fs::Path& modelPath );
 
         void SetMaterial( const std::shared_ptr<render::Material>& material );
         void SetMaterial( std::string_view slot, const std::shared_ptr<render::Material>& material );

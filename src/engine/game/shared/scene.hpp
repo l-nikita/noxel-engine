@@ -10,7 +10,7 @@
 
 namespace phys
 {
-    class PhysicsWorld;
+    class IPhysicsWorld;
 }
 
 namespace game
@@ -62,7 +62,7 @@ namespace game
         }
 
         // Created on the first call, a scene without physics costs nothing
-        phys::PhysicsWorld& GetPhysics();
+        phys::IPhysicsWorld& GetPhysics();
 
     private:
         EntityId AllocateId( Entity* entity );
@@ -80,9 +80,7 @@ namespace game
 
         std::unordered_map<std::type_index, std::vector<Component*>> m_components;
 
-        // Before the entities: their components can use it until the very end
-        std::unique_ptr<phys::PhysicsWorld> m_physics;
-
+        std::unique_ptr<phys::IPhysicsWorld> m_physics;
         std::vector<std::unique_ptr<Entity>> m_entities;
     };
 }

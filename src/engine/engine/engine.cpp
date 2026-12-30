@@ -8,8 +8,6 @@
 #include "assetsystem/assetsystem.hpp"
 #include "dbg/debug.hpp"
 #include "dbg/cmd/cmd.hpp"
-#include "physics/physics.hpp"
-#include "renderer/irenderpipeline.hpp"
 
 IEngine* g_Engine = nullptr;
 

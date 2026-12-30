@@ -1,12 +1,11 @@
 #include "sandbox.hpp"
 
-#include <glm/gtx/quaternion.hpp>
-
 #include "assetsystem/modeldata.hpp"
 #include "assetsystem/utils/meshbuilder.hpp"
 #include "engine/iengine.hpp"
 #include "game/client/modelcomponent.hpp"
-#include "physics/physicsworld.hpp"
+#include "game/shared/bodycomponent.hpp"
+#include "physics/iphysicsworld.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/irenderpipeline.hpp"
 #include "renderer/lighting.hpp"
@@ -34,7 +33,6 @@ void Sandbox::Initialize()
 {
     m_scene = std::make_unique<game::Scene>();
 
-    SetupBodies();
     SetupModels();
     SetupLights();
     SetupPlayer();
@@ -57,14 +55,6 @@ void Sandbox::HandleInput()
 void Sandbox::FixedUpdate( const float dt )
 {
     m_player->FixedUpdate( dt );
-
-    const auto time = g_Engine->ElapsedTime();
-    m_scene->GetPhysics().GetSystem()->GetBodyInterface().SetPositionAndRotation(
-        m_orbitBody,
-        utils::JPH_Vec3_GLM( GetOrbitPosition( time ) ),
-        utils::JPH_Quat_GLM( GetOrbitRotation( time ) ),
-        JPH::EActivation::Activate );
-
     m_scene->FixedUpdate( dt );
 }
 
@@ -106,34 +96,6 @@ void Sandbox::Render()
 //-----------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
-void Sandbox::SetupBodies()
-{
-    auto& physics = m_scene->GetPhysics();
-
-    const auto createBox = [&physics]( const JPH::RVec3& pos, const JPH::Vec3& halfExtent, const JPH::ObjectLayer layer )
-    {
-        return physics.CreateShapeBox(
-            pos, JPH::Quat::sIdentity(),
-            JPH::RVec3::sZero(), JPH::Quat::sIdentity(),
-            new JPH::BoxShapeSettings( halfExtent ),
-            JPH::EActivation::Activate, JPH::EMotionType::Static, layer );
-    };
-
-    using namespace phys::Layers;
-
-    createBox( {0.0f, -5.0f, 0.0f}, {20.0f, 1.0f, 20.0f}, MOVING ); // floor
-    createBox( {5.0f, -3.0f, 10.0f}, {3.0f, 1.0f, 3.0f}, NON_MOVING ); // platform
-
-    createBox( {0.0f, -3.0f, -5.0f}, {1.0f, 1.0f, 1.0f}, NON_MOVING );
-    createBox( {0.0f, -3.0f, 15.0f}, {1.0f, 1.0f, 1.0f}, NON_MOVING );
-    createBox( {-5.0f, -3.0f, -2.0f}, {1.0f, 1.0f, 1.0f}, NON_MOVING );
-
-    m_orbitBody = createBox( {0.0f, 0.0f, 0.0f}, {0.5f, 0.5f, 0.5f}, MOVING );
-
-    physics.GetSystem()->OptimizeBroadPhase();
-}
-
-//-----------------------------------------------------------------------------
 void Sandbox::SetupModels()
 {
     const auto createCube = []( const float uvScale = 1.0f )
@@ -150,7 +112,8 @@ void Sandbox::SetupModels()
     const auto tile = g_Resources->GetMaterial( "materials/tile/tiles_012/tiles_012.nmt" );
 
     //-----------------------------------------------------------------------------
-    const auto addModel = [this]( const std::shared_ptr<Model>& model, const glm::vec3& pos,
+    const auto addModel = [this]( const auto& model,
+                                  const glm::vec3& pos,
                                   const glm::vec3& scale = glm::vec3( 1.0f ) ) -> game::ModelComponent&
     {
         auto& entity = m_scene->CreateEntity<game::Entity>();
@@ -158,20 +121,42 @@ void Sandbox::SetupModels()
         entity.SetScale( scale );
 
         auto& component = entity.AddComponent<game::ModelComponent>( model );
+
         entity.Spawn();
         return component;
     };
 
-    addModel( g_Resources->GetModel( "models/utah_teapot.nmdl" ), {-10.0f, -2.0f, 5.0f}, glm::vec3( 0.5f ) );
+    const auto addBody = []( const game::ModelComponent& model, const glm::vec3& halfExtents,
+                             const phys::BodyType type )
+    {
+        model.GetOwner().AddComponent<game::BodyComponent>( phys::BodyDesc{
+            .Shape = phys::BoxShape{halfExtents},
+            .Type = type,
+        } );
+    };
 
-    addModel( m_cube, {0.0f, -3.0f, -5.0f} ).SetMaterial( m_metal );
-    addModel( m_cube, {0.0f, -3.0f, 15.0f} ).SetMaterial( ground );
-    addModel( m_cube, {-5.0f, -3.0f, -2.0f} ).SetMaterial( m_metal );
-    addModel( m_cube, {5.0f, -3.0f, 10.0f}, {3.0f, 1.0f, 3.0f} ).SetMaterial( m_metal );
-    addModel( createCube( 8.0f ), {0.0f, -5.0f, 0.0f}, {20.0f, 1.0f, 20.0f} ).SetMaterial( tile );
+    // The cube model has a half extent of 1, so its scale is also the size of the body
+    const auto addBox = [&]( const std::shared_ptr<Model>& model, const std::shared_ptr<Material>& material,
+                             const glm::vec3& pos, const glm::vec3& halfExtents = glm::vec3( 1.0f ) )
+    {
+        auto& component = addModel( model, pos, halfExtents );
+        component.SetMaterial( material );
+        addBody( component, halfExtents, phys::BodyType::STATIC );
+    };
 
-    m_orbit = addModel( g_Resources->GetModel( "models/monkey_smooth.nmdl" ), {}, glm::vec3( 0.5f ) )
-            .GetOwner().GetId();
+    addBox( m_cube, m_metal, {0.0f, -3.0f, -5.0f} );
+    addBox( m_cube, ground, {0.0f, -3.0f, 15.0f} );
+    addBox( m_cube, m_metal, {-5.0f, -3.0f, -2.0f} );
+    addBox( m_cube, m_metal, {5.0f, -3.0f, 10.0f}, {3.0f, 1.0f, 3.0f} );
+    addBox( createCube( 8.0f ), tile, {0.0f, -5.0f, 0.0f}, {20.0f, 1.0f, 20.0f} );
+
+    addModel( "models/utah_teapot.nmdl", {-10.0f, -2.0f, 5.0f}, glm::vec3( 0.5f ) );
+
+    const auto& orbit = addModel( "models/monkey_smooth.nmdl", GetOrbitPosition( 0.0f ), glm::vec3( 0.5f ) );
+    addBody( orbit, glm::vec3( 0.5f ), phys::BodyType::KINEMATIC );
+    m_orbit = orbit.GetOwner().GetId();
+
+    m_scene->GetPhysics().OptimizeBroadPhase();
 }
 
 //-----------------------------------------------------------------------------

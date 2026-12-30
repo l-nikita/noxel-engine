@@ -1,9 +1,12 @@
 #include "game/shared/scene.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <iterator>
 
-#include "physics/physicsworld.hpp"
+#include "game/shared/bodycomponent.hpp"
+#include "physics/iphysics.hpp"
+#include "physics/iphysicsworld.hpp"
 
 namespace game
 {
@@ -48,8 +51,16 @@ namespace game
 
         RemoveDestroyed();
 
-        if ( m_physics )
-            m_physics->Update( dt );
+        if ( !m_physics )
+            return;
+
+        for ( auto* body: GetComponents<BodyComponent>() )
+            body->MovePhysicsTransform( dt );
+
+        m_physics->Update( dt );
+
+        for ( auto* body: GetComponents<BodyComponent>() )
+            body->UpdatePhysicsTransform();
     }
 
     //-----------------------------------------------------------------------------
@@ -65,10 +76,13 @@ namespace game
     }
 
     //-----------------------------------------------------------------------------
-    phys::PhysicsWorld& Scene::GetPhysics()
+    phys::IPhysicsWorld& Scene::GetPhysics()
     {
         if ( !m_physics )
-            m_physics = std::make_unique<phys::PhysicsWorld>();
+        {
+            assert( g_Physics );
+            m_physics = g_Physics->CreateWorld();
+        }
 
         return *m_physics;
     }

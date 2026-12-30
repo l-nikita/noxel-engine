@@ -28,7 +28,6 @@ namespace render
         const CBMaterialFactors& GetFactors() const;
 
     public:
-        // Created by GeometryPass on first use. Lives here to be released together with the material
         mutable Diligent::RefCntAutoPtr<IShaderResourceBinding> m_GeometryBinding;
 
     private:

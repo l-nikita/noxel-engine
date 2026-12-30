@@ -6,7 +6,7 @@
 #include "engine/engine.hpp"
 #include "filesystem/filesystem.hpp"
 #include "input/input.hpp"
-#include "physics/physics.hpp"
+#include "physics/jolt/jphysics.hpp"
 #include "renderer/rendersystem.hpp"
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 

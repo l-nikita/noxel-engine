@@ -4,7 +4,7 @@
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/TempAllocator.h>
 
-#include "iphysics.hpp"
+#include "physics/iphysics.hpp"
 
 namespace phys
 {
@@ -18,18 +18,21 @@ namespace phys
     class JoltPhysics final : public IPhysics
     {
     public:
-        SYSTEM_METADATA( PHYSICS, "Physics"  );
+        SYSTEM_METADATA( PHYSICS, "Physics" );
 
     public:
         SysInit Initialize() override;
         void Shutdown() override;
 
-        JPH::TempAllocator& GetTempAllocator() const override
+        std::unique_ptr<IPhysicsWorld> CreateWorld() override;
+
+        // shortcut: not thread-safe, give every world its own if they are ever updated in parallel
+        JPH::TempAllocator& GetTempAllocator() const
         {
             return *m_tempAllocator;
         }
 
-        JPH::JobSystem& GetJobSystem() const override
+        JPH::JobSystem& GetJobSystem() const
         {
             return *m_jobSystem;
         }
