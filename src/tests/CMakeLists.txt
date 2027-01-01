@@ -1,3 +1,5 @@
+set( CMAKE_FOLDER tests )
+
 add_executable( filesystem_test filesystem_test.cpp )
 target_link_libraries( filesystem_test PRIVATE engine )
 

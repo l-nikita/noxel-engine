@@ -1,7 +1,7 @@
 #include <mimalloc.h>
 
 #include "engine/engine.hpp"
-#include "sandbox.hpp"
+#include "game.hpp"
 
 // TODO: make args (command line)
 
@@ -11,7 +11,7 @@ int main()
 
     g_Engine = new Engine();
     g_Engine->Initialize( EngineArgs{"sandbox", "Sandbox"} );
-    g_Engine->Run( std::make_unique<sandbox::Sandbox>() );
+    g_Engine->Run( std::make_unique<sandbox::Game>() );
 
     delete g_Engine;
     g_Engine = nullptr;
