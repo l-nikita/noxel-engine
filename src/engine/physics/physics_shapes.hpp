@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <variant>
+#include <vector>
 #include <glm/glm.hpp>
 
 namespace phys
@@ -21,5 +23,12 @@ namespace phys
         float Height = 1.8f;
     };
 
-    using BodyShape = std::variant<BoxShape, SphereShape, CapsuleShape>;
+    // Triangles, for levels. Only static bodies can have it
+    struct MeshShape
+    {
+        std::vector<glm::vec3> Vertices;
+        std::vector<std::uint32_t> Indices;
+    };
+
+    using BodyShape = std::variant<BoxShape, SphereShape, CapsuleShape, MeshShape>;
 }

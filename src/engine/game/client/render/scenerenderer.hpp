@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "renderer/renderable.hpp"
@@ -20,6 +21,9 @@ namespace game
 
         // Valid until the next call
         const std::vector<render::Renderable>& BuildRenderablesList( const Scene& scene );
+
+        // Empty if the scene has no sky
+        static std::string GetSky( const Scene& scene );
 
     private:
         std::vector<render::Renderable> m_items;

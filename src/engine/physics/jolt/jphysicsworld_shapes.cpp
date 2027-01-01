@@ -4,6 +4,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 
@@ -31,11 +32,43 @@ namespace phys
         return JPH::CapsuleShapeSettings( 0.5f * capsule.Height - capsule.Radius, capsule.Radius ).Create();
     }
 
+    static JPH::Shape::ShapeResult CreateShape( const MeshShape& mesh )
+    {
+        // Jolt doesn't check these
+        const bool isValid = mesh.Indices.size() % 3 == 0 && std::ranges::all_of( mesh.Indices, [&]( const auto index )
+        {
+            return index < mesh.Vertices.size();
+        } );
+
+        if ( !isValid )
+        {
+            JPH::Shape::ShapeResult error;
+            error.SetError( "Mesh has invalid indices" );
+            return error;
+        }
+
+        JPH::VertexList vertices;
+        for ( const auto& vertex: mesh.Vertices )
+            vertices.push_back( {vertex.x, vertex.y, vertex.z} );
+
+        JPH::IndexedTriangleList triangles;
+        for ( std::size_t i = 0; i < mesh.Indices.size(); i += 3 )
+            triangles.push_back( {mesh.Indices[ i ], mesh.Indices[ i + 1 ], mesh.Indices[ i + 2 ], 0} );
+
+        return JPH::MeshShapeSettings( std::move( vertices ), std::move( triangles ) ).Create();
+    }
+
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
     BodyId JPhysicsWorld::CreateBody( const BodyDesc& desc, const glm::vec3& position, const glm::quat& rotation )
     {
+        if ( desc.Type != BodyType::STATIC && std::holds_alternative<MeshShape>( desc.Shape ) )
+        {
+            CMD_ERROR( "Only static bodies can have a mesh shape", cmd::PHYSICS );
+            return {};
+        }
+
         auto shape = std::visit( []( const auto& value ) { return CreateShape( value ); }, desc.Shape );
 
         const bool hasOffset = desc.Offset != glm::vec3( 0.0f )

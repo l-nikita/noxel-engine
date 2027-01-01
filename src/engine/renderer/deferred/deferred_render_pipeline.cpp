@@ -1,5 +1,3 @@
-#include <glm/matrix.hpp>
-
 #include "renderer/deferred/deferred_render_pipeline.hpp"
 #include "assetsystem/iassetsystem.hpp"
 #include "dbg/debug.hpp"
@@ -7,6 +5,7 @@
 #include "renderer/camera.hpp"
 #include "renderer/factory.hpp"
 #include "renderer/rendersystem.hpp"
+#include "renderer/resourcemanager.hpp"
 
 namespace render::deferred
 {
@@ -55,7 +54,8 @@ namespace render::deferred
         m_viewport.Width = static_cast<float>(wW);
         m_viewport.Height = static_cast<float>(wH);
 
-        SetupSkybox();
+        // Black sky
+        SetSky( "" );
 
         window->SubscribeResize( [this]( const WindowSize& size )
         {
@@ -135,16 +135,20 @@ namespace render::deferred
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    void DeferredRenderPipeline::SetupSkybox()
+    void DeferredRenderPipeline::SetSky( const std::string& skyPath )
     {
-        auto factory = m_render->GetFactory();
+        if ( m_skyboxTex && skyPath == m_skyPath )
+            return;
 
-        auto skyboxMat = g_Assets->FindAsset( "materials/skybox.nmt", assets::Type::MATERIAL );
-        if ( !skyboxMat )
-            FATAL_ERROR( "Skybox material not found", cmd::RENDERING );
+        m_skyPath = skyPath;
 
-        //m_skyboxTex = m_render->GetDefaultTextures().BlackCube;
-        m_skyboxTex = factory->CreateTextureCube( skyboxMat.value() );
+        const auto skyboxMat = g_Assets->FindAsset( skyPath, assets::Type::MATERIAL );
+        if ( !skyboxMat && !skyPath.empty() )
+            CMD_ERROR( "Sky material not found: " + skyPath, cmd::RENDERING );
+
+        m_skyboxTex = skyboxMat
+                          ? m_render->GetFactory()->CreateTextureCube( *skyboxMat )
+                          : m_render->GetDefaultTextures().BlackCube;
         m_skyboxTexView = m_skyboxTex->GetDefaultView( TEXTURE_VIEW_SHADER_RESOURCE );
     }
 

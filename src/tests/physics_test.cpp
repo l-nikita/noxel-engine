@@ -70,6 +70,19 @@ static bool TestBodies()
     CHECK( !physics.CreateBody( {.Shape = phys::SphereShape{-1.0f}}, {} ) );
     CHECK( !physics.CreateBody( {.Shape = phys::CapsuleShape{1.0f, 1.0f}}, {} ) );
 
+    // Two triangles facing up
+    const phys::MeshShape floor{
+        .Vertices = {{-205.0f, 0.0f, -5.0f}, {-205.0f, 0.0f, 5.0f}, {-195.0f, 0.0f, 5.0f}, {-195.0f, 0.0f, -5.0f}},
+        .Indices = {0, 1, 2, 0, 2, 3},
+    };
+    CHECK( physics.CreateBody( {.Shape = floor, .Type = phys::BodyType::STATIC}, {} ) );
+    CHECK( !physics.CreateBody( {.Shape = floor, .Type = phys::BodyType::DYNAMIC}, {} ) );
+    CHECK( !physics.CreateBody( {.Shape = phys::MeshShape{floor.Vertices, {0, 1, 4}}, .Type = phys::BodyType::STATIC}, {} ) );
+    CHECK( !physics.CreateBody( {.Shape = phys::MeshShape{}, .Type = phys::BodyType::STATIC}, {} ) );
+
+    const auto floorHit = physics.Raycast( {-200.0f, 5.0f, 1.0f}, {-200.0f, -5.0f, 1.0f} );
+    CHECK( floorHit && IsNear( floorHit->Position, {-200.0f, 0.0f, 1.0f} ) );
+
     // The offset moves the shape, not the body
     const auto capsule = physics.CreateBody( {
                                                  .Shape = phys::CapsuleShape{0.5f, 2.0f},

@@ -2,10 +2,11 @@
 #include <print>
 
 #include "engine/engine.hpp"
-#include "../engine/game/client/components/c_lightcomponent.hpp"
-#include "../engine/game/client/components/c_modelcomponent.hpp"
-#include "../engine/game/client/render/scenerenderer.hpp"
+#include "game/client/components/c_lightcomponent.hpp"
+#include "game/client/components/c_modelcomponent.hpp"
+#include "game/client/render/scenerenderer.hpp"
 #include "game/shared/scene.hpp"
+#include "game/shared/components/skycomponent.hpp"
 #include "renderer/irenderpipeline.hpp"
 #include "renderer/lighting.hpp"
 #include "renderer/resourcemanager.hpp"
@@ -231,13 +232,42 @@ static bool TestNetworkedLight()
     return true;
 }
 
+static bool TestSky()
+{
+    game::Scene scene;
+    game::SceneRenderer renderer;
+
+    auto& entity = scene.CreateEntity<game::Entity>();
+    auto& sky = entity.AddComponent<game::SkyComponent>( "materials/skybox.nmt" );
+    CHECK( renderer.GetSky( scene ).empty() ); // not spawned yet
+
+    entity.Spawn();
+    CHECK( renderer.GetSky( scene ) == "materials/skybox.nmt" );
+    renderer.Render( scene );
+
+    // Missing one is reported and gives a black sky
+    sky.m_Material = "missing.nmt";
+    renderer.Render( scene );
+
+    sky.SetEnabled( false );
+    CHECK( renderer.GetSky( scene ).empty() );
+    renderer.Render( scene );
+
+    sky.SetEnabled( true );
+    entity.Destroy();
+    scene.Update( 0.1f );
+    CHECK( renderer.GetSky( scene ).empty() );
+
+    return true;
+}
+
 class ResourcesTest final : public IApplication
 {
 public:
     void Initialize() override
     {
         if ( TestResources() && TestModels() && TestSceneRenderer()
-             && TestNetworkedModel() && TestNetworkedLight() )
+             && TestNetworkedModel() && TestNetworkedLight() && TestSky() )
             g_ExitCode = EXIT_SUCCESS;
     }
 

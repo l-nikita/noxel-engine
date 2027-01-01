@@ -1,5 +1,6 @@
 #include "server/sandboxserver.hpp"
 
+#include "game/shared/components/skycomponent.hpp"
 #include "physics/iphysicsworld.hpp"
 #include "server/entities/door.hpp"
 #include "server/entities/lamp.hpp"
@@ -15,6 +16,10 @@ namespace sandbox
     void SandboxServer::OnStart()
     {
         m_level.Load( GetScene() );
+
+        auto& sky = GetScene().CreateEntity<game::Entity>();
+        sky.AddComponent<game::SkyComponent>( "materials/skybox.nmt" );
+        sky.Spawn();
 
         auto& monkey = GetScene().CreateEntity<Monkey>();
         monkey.SetPosition( {0.0f, -3.0f, 1.0f} );

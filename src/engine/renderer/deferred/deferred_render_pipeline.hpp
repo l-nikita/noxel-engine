@@ -36,9 +36,9 @@ namespace render::deferred
         Camera* GetCamera() const override;
         lighting::Manager* GetLightManager() override;
 
-    private:
-        void SetupSkybox();
+        void SetSky( const std::string& skyPath ) override;
 
+    private:
         void ClearBackBuffer( ITextureView* bBuffer, ITextureView* bBufferDepth );
         void SetAndClearGBuffer();
 
@@ -62,6 +62,7 @@ namespace render::deferred
 
         std::unique_ptr<Camera> m_mainCamera = {};
 
+        std::string m_skyPath;
         Diligent::RefCntAutoPtr<ITexture> m_skyboxTex;
         Diligent::RefCntAutoPtr<ITextureView> m_skyboxTexView;
 

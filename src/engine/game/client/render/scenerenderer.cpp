@@ -1,6 +1,7 @@
 #include "game/client/render/scenerenderer.hpp"
 #include "game/client/components/c_lightcomponent.hpp"
 #include "game/client/components/c_modelcomponent.hpp"
+#include "game/shared/components/skycomponent.hpp"
 #include "game/shared/scene.hpp"
 #include "renderer/irenderpipeline.hpp"
 
@@ -14,6 +15,7 @@ namespace game
         for ( auto* light: scene.GetComponents<C_LightComponent>() )
             light->UpdateLight();
 
+        g_RenderPipeline->SetSky( GetSky( scene ) );
         g_RenderPipeline->Render( BuildRenderablesList( scene ) );
     }
 
@@ -43,5 +45,17 @@ namespace game
         }
 
         return m_items;
+    }
+
+    //-----------------------------------------------------------------------------
+    std::string SceneRenderer::GetSky( const Scene& scene )
+    {
+        for ( const auto* sky: scene.GetComponents<SkyComponent>() )
+        {
+            if ( sky->GetOwner().IsSpawned() && sky->IsEnabled() )
+                return sky->m_Material;
+        }
+
+        return {};
     }
 }

@@ -3,6 +3,7 @@
 #include <span>
 
 #include "common.hpp"
+#include "renderer/rendersystem.hpp"
 
 namespace render::lighting
 {
@@ -26,6 +27,8 @@ namespace render
 
         virtual Camera* GetCamera() const = 0;
         virtual lighting::Manager* GetLightManager() = 0;
+
+        virtual void SetSky( const std::string& skyPath ) = 0;
     };
 }
 

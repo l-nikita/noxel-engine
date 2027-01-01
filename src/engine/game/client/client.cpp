@@ -6,6 +6,7 @@
 #include "dbg/debug.hpp"
 #include "game/client/components/c_lightcomponent.hpp"
 #include "game/client/components/c_modelcomponent.hpp"
+#include "game/shared/components/skycomponent.hpp"
 #include "game/shared/netfields.hpp"
 
 namespace game
@@ -19,6 +20,7 @@ namespace game
     {
         RegisterComponent<ModelComponent, C_ModelComponent>();
         RegisterComponent<LightComponent, C_LightComponent>();
+        RegisterComponent<SkyComponent>();
     }
 
     //-----------------------------------------------------------------------------
