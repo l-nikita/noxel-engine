@@ -191,7 +191,7 @@ namespace render::deferred::passes
             dataLight.Brightness = light->GetBrightness();
             dataLight.Radius = light->GetRadius();
             dataLight.Pos = transform.Position;
-            dataLight.ShadowMapIndex = GetShadowSlot( light.get() );
+            dataLight.ShadowMapIndex = static_cast<int>(GetShadowSlot( light.get() ));
             dataLight.ShadowSoftness = light->GetShadowSoftness();
 
             if ( dataLight.Type == lighting::LIGHT_SPOT
@@ -271,7 +271,7 @@ namespace render::deferred::passes
         viewData->InvView = glm::inverse( viewMat );
     }
 
-    int LightingPass::GetShadowSlot( const lighting::Light* lightA ) const
+    std::size_t LightingPass::GetShadowSlot( const lighting::Light* lightA ) const
     {
         for ( std::size_t i = 0; i < m_shadowSlots.size(); ++i )
         {

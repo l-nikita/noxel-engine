@@ -17,14 +17,12 @@ set( CMAKE_CXX_EXTENSIONS OFF )
 
 # ------------------ Platform Specifics ------------------
 if ( MSVC )
-    set( NOXEL_COMPILE_OPTIONS /W4 /permissive- /utf-8 /MP )
+    # C4324: padding from alignas, we want it in the cbuffers
+    set( NOXEL_COMPILE_OPTIONS /W4 /wd4324 /permissive- /utf-8 /MP )
     set( NOXEL_COMPILE_DEFINITIONS UNICODE _UNICODE )
 else ()
     set( NOXEL_COMPILE_OPTIONS -Wall -Wextra -Wpedantic )
 endif ()
-
-add_compile_options( ${NOXEL_COMPILE_OPTIONS} )
-add_compile_definitions( ${NOXEL_COMPILE_DEFINITIONS} )
 
 set( PLATFORM_WIN32 FALSE CACHE INTERNAL "" )
 set( PLATFORM_LINUX FALSE CACHE INTERNAL "" )
@@ -73,6 +71,10 @@ FetchContent_Declare(
         -P ${CMAKE_CURRENT_LIST_DIR}/cmake/patch_diligent_core.cmake
 )
 FetchContent_MakeAvailable( DiligentCore )
+
+# After Diligent, it has its own flags
+add_compile_options( ${NOXEL_COMPILE_OPTIONS} )
+add_compile_definitions( ${NOXEL_COMPILE_DEFINITIONS} )
 
 # Diligent disables RTTI in Release for everything that links it, but the engine uses dynamic_cast
 get_target_property( DILIGENT_OPTIONS Diligent-BuildSettings INTERFACE_COMPILE_OPTIONS )

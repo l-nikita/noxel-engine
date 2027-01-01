@@ -39,30 +39,30 @@ namespace input
     //-----------------------------------------------------------------------------
     //
     //-----------------------------------------------------------------------------
-    bool Input::IsButtonDown( const Uint8 button )
+    bool Input::IsButtonDown( const std::uint8_t button )
     {
         return m_mouseDown[ button ];
     }
 
-    bool Input::IsButtonPressed( const Uint8 button )
+    bool Input::IsButtonPressed( const std::uint8_t button )
     {
         return m_mousePressed[ button ];
     }
 
-    bool Input::IsButtonReleased( const Uint8 button )
+    bool Input::IsButtonReleased( const std::uint8_t button )
     {
         return m_mouseReleased[ button ];
     }
 
     void Input::Reset()
     {
-        for ( auto i = 0; i < SDL_SCANCODE_COUNT; ++i )
+        for ( int i = 0; i < SDL_SCANCODE_COUNT; ++i )
         {
             m_keyPressed[ static_cast<SDL_Scancode>(i) ] = false;
             m_keyReleased[ static_cast<SDL_Scancode>(i) ] = false;
         }
 
-        for ( auto i = 0; i < 8; ++i )
+        for ( std::uint8_t i = 0; i < 8; ++i )
         {
             m_mousePressed[ i ] = false;
             m_mouseReleased[ i ] = false;

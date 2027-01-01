@@ -24,9 +24,9 @@ namespace input
         bool IsKeyPressed( SDL_Scancode key ) override;
         bool IsKeyReleased( SDL_Scancode key ) override;
 
-        bool IsButtonDown( Uint8 button ) override;
-        bool IsButtonPressed( Uint8 button ) override;
-        bool IsButtonReleased( Uint8 button ) override;
+        bool IsButtonDown( std::uint8_t button ) override;
+        bool IsButtonPressed( std::uint8_t button ) override;
+        bool IsButtonReleased( std::uint8_t button ) override;
 
         void Reset() override;
 
@@ -49,8 +49,8 @@ namespace input
         std::unordered_map<SDL_Scancode, bool> m_keyPressed;
         std::unordered_map<SDL_Scancode, bool> m_keyReleased;
 
-        std::unordered_map<Uint8, bool> m_mouseDown;
-        std::unordered_map<Uint8, bool> m_mousePressed;
-        std::unordered_map<Uint8, bool> m_mouseReleased;
+        std::unordered_map<std::uint8_t, bool> m_mouseDown;
+        std::unordered_map<std::uint8_t, bool> m_mousePressed;
+        std::unordered_map<std::uint8_t, bool> m_mouseReleased;
     };
 }

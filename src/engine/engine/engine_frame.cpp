@@ -65,10 +65,10 @@ void Engine::Update()
 {
     m_application->Update( DeltaTime() );
 
-    const bool isGrave = g_Input->IsKeyPressed( SDL_SCANCODE_GRAVE );
     const bool isF3 = g_Input->IsKeyPressed( SDL_SCANCODE_F3 );
     const bool isF11 = g_Input->IsKeyPressed( SDL_SCANCODE_F11 );
 
+    //const bool isGrave = g_Input->IsKeyPressed( SDL_SCANCODE_GRAVE );
     //const auto gui = dynamic_cast<::Gui*>(m_gui);
     //if ( isGrave )
     //    gui->m_DebugMenu->m_IsVisible = !gui->m_DebugMenu->m_IsVisible;

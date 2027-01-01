@@ -15,9 +15,8 @@ namespace render
 
     void Camera::DebugDraw() const
     {
-        auto& trans = GetTransform();
-
         /*
+        auto& trans = GetTransform();
         Gizmos::Box( trans.Position, trans.Rotation, glm::vec3( -0.25f, -0.25f, -0.25f ),
                      glm::vec3( 0.25f, 0.25f, 0.25f ),
                      glm::vec4( 1, 0, 1, 0.1f ) );

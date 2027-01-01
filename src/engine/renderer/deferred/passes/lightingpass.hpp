@@ -39,7 +39,7 @@ namespace render::deferred::passes
         void UpdateShadows();
         void UpdateView( const Camera* camera );
 
-        int GetShadowSlot( const lighting::Light* lightA ) const;
+        std::size_t GetShadowSlot( const lighting::Light* lightA ) const;
 
         std::array<const lighting::Light*, lighting::MAX_SHADOWS_MAPS> m_shadowSlots = {};
 
