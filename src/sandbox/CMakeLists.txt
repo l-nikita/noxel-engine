@@ -1,29 +1,21 @@
-add_executable( sandbox
-        main.cpp
-        sandbox.cpp
-        sandbox.hpp
-
-        client/entities/c_player.cpp
-        client/entities/c_player.hpp
-        client/sandboxclient.cpp
-        client/sandboxclient.hpp
-
-        server/entities/door.cpp
-        server/entities/door.hpp
-        server/entities/lamp.cpp
-        server/entities/lamp.hpp
-        server/entities/monkey.cpp
-        server/entities/monkey.hpp
-        server/entities/player.cpp
-        server/entities/player.hpp
-        server/sandboxserver.cpp
-        server/sandboxserver.hpp
-
-        shared/buttons.hpp
-        shared/character.hpp
-        shared/level.cpp
-        shared/level.hpp
+file( GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
+        "client/*.cpp"
+        "server/*.cpp"
+        "shared/*.cpp"
+        "game.cpp"
+        "main.cpp"
 )
+
+file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
+        "client/*.hpp"
+        "server/*.hpp"
+        "shared/*.hpp"
+        "game.hpp"
+)
+
+set( ALL_SOURCES ${SOURCES} ${HEADERS} )
+
+add_executable( sandbox ${ALL_SOURCES} )
 
 target_include_directories( sandbox PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} )
 

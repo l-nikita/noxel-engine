@@ -1,4 +1,4 @@
-# Links the engine to the executable of a game and puts it into game/bin of the project that calls this
+# Links the engine to the executable of a game
 function( noxel_setup_game TARGET )
     target_link_libraries( ${TARGET} PRIVATE
             mimalloc

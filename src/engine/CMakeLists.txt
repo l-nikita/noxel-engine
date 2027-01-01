@@ -26,7 +26,6 @@ file( GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
         "reflection/*.hpp"
         "game/*.hpp"
         "common.hpp"
-        "common/utils.hpp"
 )
 
 file( GLOB RENDERER_FILES
