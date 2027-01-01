@@ -1,4 +1,4 @@
-cmake_minimum_required( VERSION 3.20 )
+cmake_minimum_required( VERSION 3.24 )
 
 project( noxel-engine
         VERSION 1.0.0
@@ -17,11 +17,14 @@ set( CMAKE_CXX_EXTENSIONS OFF )
 
 # ------------------ Platform Specifics ------------------
 if ( MSVC )
-    add_compile_options( /W4 /permissive- /utf-8 /MP )
-    add_compile_definitions( UNICODE _UNICODE )
+    set( NOXEL_COMPILE_OPTIONS /W4 /permissive- /utf-8 /MP )
+    set( NOXEL_COMPILE_DEFINITIONS UNICODE _UNICODE )
 else ()
-    add_compile_options( -Wall -Wextra -Wpedantic )
+    set( NOXEL_COMPILE_OPTIONS -Wall -Wextra -Wpedantic )
 endif ()
+
+add_compile_options( ${NOXEL_COMPILE_OPTIONS} )
+add_compile_definitions( ${NOXEL_COMPILE_DEFINITIONS} )
 
 set( PLATFORM_WIN32 FALSE CACHE INTERNAL "" )
 set( PLATFORM_LINUX FALSE CACHE INTERNAL "" )
@@ -37,6 +40,9 @@ else ()
 endif ()
 
 # ------------------ Dependencies ------------------
+# Games outside of this repository link the engine, so they have to see its libraries too
+set( CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON )
+
 find_package( SDL3 REQUIRED CONFIG )
 find_package( glm REQUIRED CONFIG )
 find_package( Jolt REQUIRED CONFIG )
@@ -49,6 +55,8 @@ find_package( tinyobjloader REQUIRED CONFIG )
 find_package( boost_uuid REQUIRED CONFIG )
 find_package( EnTT REQUIRED CONFIG )
 #find_package(Tracy CONFIG REQUIRED)
+
+set( CMAKE_FIND_PACKAGE_TARGETS_GLOBAL OFF )
 
 set( DILIGENT_BUILD_TESTS OFF CACHE BOOL "" FORCE )
 set( DILIGENT_NO_WEBGPU ON CACHE BOOL "" FORCE )
@@ -74,21 +82,18 @@ set_target_properties( Diligent-BuildSettings PROPERTIES INTERFACE_COMPILE_OPTIO
 # ------------------ Settings ------------------
 set( JSON_BuildTests OFF CACHE INTERNAL "" )
 
-# ------------------ Game directory ------------------
-if ( PLATFORM_WIN32 )
-    set( GAME_BIN_DIR "${PROJECT_SOURCE_DIR}/game/bin/win64" )
-else ()
-    set( GAME_BIN_DIR "${PROJECT_SOURCE_DIR}/game/bin/linux64" )
-endif ()
-
-string( APPEND GAME_BIN_DIR "$<$<CONFIG:Debug>:_debug>" )
-
 # ------------------ Subdirectories --------------------
 
+include( cmake/noxel_game.cmake )
+
 add_subdirectory( src/engine )
-add_subdirectory( src/sandbox )
 
-enable_testing()
-add_subdirectory( src/tests )
+# A game that uses the engine doesn't need these
+if ( PROJECT_IS_TOP_LEVEL )
+    add_subdirectory( src/sandbox )
 
-set_property( DIRECTORY PROPERTY VS_STARTUP_PROJECT "sandbox" )
+    enable_testing()
+    add_subdirectory( src/tests )
+
+    set_property( DIRECTORY PROPERTY VS_STARTUP_PROJECT "sandbox" )
+endif ()

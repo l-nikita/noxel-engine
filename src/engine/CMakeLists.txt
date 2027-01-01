@@ -47,6 +47,10 @@ target_include_directories( engine PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
 )
 
+target_compile_features( engine PUBLIC cxx_std_23 )
+target_compile_options( engine INTERFACE ${NOXEL_COMPILE_OPTIONS} )
+target_compile_definitions( engine INTERFACE ${NOXEL_COMPILE_DEFINITIONS} )
+
 # ----------------------------------------------
 target_link_libraries( engine PUBLIC
         SDL3::SDL3
